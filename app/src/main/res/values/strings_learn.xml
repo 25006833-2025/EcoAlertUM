@@ -91,4 +91,40 @@
     <!-- Share -->
     <string name="quiz_share">Share result</string>
     <string name="quiz_share_text">I scored %1$d/%2$d on the EcoAlert UM \"%3$s\" quiz! Learn how to stay safe on campus during floods, haze and storms.</string>
+
+    <!-- My progress & badges (FR5.3) -->
+    <string name="progress_lessons_done">Lessons done</string>
+    <string name="progress_quizzes_taken">Quizzes taken</string>
+    <string name="progress_badges_earned">Badges</string>
+    <string name="progress_scores_title">Before vs after</string>
+    <string name="progress_scores_body">Your latest pre-quiz and post-quiz score for each topic.</string>
+    <string name="progress_badges_title">Badges</string>
+    <string name="progress_badges_body">Earn badges by finishing lessons and doing well in the post-quizzes.</string>
+    <string name="progress_lesson_done">Lesson done</string>
+    <string name="progress_topic_floods">Floods</string>
+    <string name="progress_topic_haze">Haze</string>
+    <string name="progress_topic_storms">Storms</string>
+    <string name="progress_topic_heat">Hot weather</string>
+    <string name="progress_score_cd">%1$s: %2$d out of %3$d</string>
+    <string name="progress_score_none_cd">%1$s: not taken yet</string>
+    <string name="progress_badge_cd_earned">%1$s badge, earned. %2$s</string>
+    <string name="progress_badge_cd_locked">%1$s badge, locked. %2$s</string>
+
+    <!-- Badges (FR5.3) -->
+    <string name="badge_first_step">First step</string>
+    <string name="badge_first_step_how">Finish any quiz.</string>
+    <string name="badge_lesson_learner">Lesson learner</string>
+    <string name="badge_lesson_learner_how">Finish any lesson.</string>
+    <string name="badge_flood_ready">Flood ready</string>
+    <string name="badge_flood_ready_how">Finish the flood lesson and get at least 4 out of 5 in its post-quiz.</string>
+    <string name="badge_haze_ready">Haze ready</string>
+    <string name="badge_haze_ready_how">Finish the haze lesson and get at least 4 out of 5 in its post-quiz.</string>
+    <string name="badge_storm_ready">Storm ready</string>
+    <string name="badge_storm_ready_how">Finish the storm lesson and get at least 4 out of 5 in its post-quiz.</string>
+    <string name="badge_heat_ready">Heat ready</string>
+    <string name="badge_heat_ready_how">Finish the hot weather lesson and get at least 4 out of 5 in its post-quiz.</string>
+    <string name="badge_improver">Improver</string>
+    <string name="badge_improver_how">Score higher in a post-quiz than in its pre-quiz.</string>
+    <string name="badge_climate_champion">Climate champion</string>
+    <string name="badge_climate_champion_how">Earn all four ready badges.</string>
 </resources>

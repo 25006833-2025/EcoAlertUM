@@ -14,6 +14,7 @@ import com.ecoalertum.android.core.data.repository.DataState
 import com.ecoalertum.android.learn.lesson.Lesson
 import com.ecoalertum.android.learn.lesson.LessonProgressStore
 import com.ecoalertum.android.learn.lesson.LessonRepository
+import com.ecoalertum.android.learn.progress.ProgressRepository
 import com.ecoalertum.android.learn.quiz.Quiz
 import com.ecoalertum.android.learn.quiz.QuizRepository
 import java.util.Locale
@@ -34,6 +35,8 @@ data class LearnUiState(
     val lessons: Map<String, Lesson> = emptyMap(),
     /** IDs of lessons this student has finished. */
     val completedLessons: Set<String> = emptySet(),
+    /** Badges earned so far (FR5.3), shown in the header chip. */
+    val badgeCount: Int = 0,
 ) {
     fun isLessonDone(topic: String): Boolean = lessons[topic]?.id?.let { it in completedLessons } == true
 }
@@ -44,6 +47,7 @@ class LearnViewModel(
     alertRepository: AlertRepository,
     lessonRepository: LessonRepository,
     lessonProgressStore: LessonProgressStore,
+    progressRepository: ProgressRepository,
     private val language: String = Locale.getDefault().language,
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
@@ -52,12 +56,22 @@ class LearnViewModel(
     private val lessons = lessonRepository.getLessons().associateBy { it.topic }
 
     val uiState: StateFlow<LearnUiState> =
-        combine(alertRepository.observeAlerts(), lessonProgressStore.completed) { alerts, done ->
-            build(alertsFrom(alerts)).copy(lessons = lessons, completedLessons = done)
+        combine(
+            alertRepository.observeAlerts(),
+            lessonProgressStore.completed,
+            progressRepository.progress,
+        ) { alerts, done, progress ->
+            build(alertsFrom(alerts)).copy(lessons = lessons, completedLessons = done, badgeCount = progress.badges.size)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
-            LearnUiState(quizzes, language = language, lessons = lessons, completedLessons = lessonProgressStore.completed.value),
+            LearnUiState(
+                quizzes,
+                language = language,
+                lessons = lessons,
+                completedLessons = lessonProgressStore.completed.value,
+                badgeCount = progressRepository.current().badges.size,
+            ),
         )
 
     private fun build(alerts: List<Alert>): LearnUiState {
@@ -107,6 +121,7 @@ class LearnViewModel(
                     container.alertRepository,
                     container.lessonRepository,
                     container.lessonProgressStore,
+                    container.progressRepository,
                 )
             }
         }
