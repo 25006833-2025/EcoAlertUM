@@ -17,6 +17,12 @@ if (localPropertiesFile.exists()) {
     }
 }
 
+// Live Firestore data is on by default (debug and release). Put USE_LIVE_DATA=false in
+// local.properties to run on the bundled mock data for UI work.
+val useLiveData = localProperties
+    .getProperty("USE_LIVE_DATA", "true")
+    .equals("true", ignoreCase = true)
+
 val useMockAi = localProperties
     .getProperty("USE_MOCK_AI", "false")
     .equals("true", ignoreCase = true)
@@ -35,8 +41,8 @@ android {
         // Diambil secara automatik dari local.properties untuk Google Maps
         manifestPlaceholders["MAPS_API_KEY"] = localProperties.getProperty("MAPS_API_KEY", "")
 
-        // Live Firestore hazard data needs a signed-in UM user. Turn on when login is merged.
-        buildConfigField("boolean", "USE_LIVE_DATA", "false")
+        // Live Firestore data (needs a signed-in UM user). See useLiveData above.
+        buildConfigField("boolean", "USE_LIVE_DATA", useLiveData.toString())
 
         // Local Mock AI toggle, disabled by default.
         buildConfigField("boolean", "USE_MOCK_AI", useMockAi.toString())

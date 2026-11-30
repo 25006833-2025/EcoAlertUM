@@ -35,8 +35,8 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
     private val assets = appContext.assets
 
-    // Live Firestore data needs a signed-in UM user (firestore.rules). Set USE_LIVE_DATA in
-    // app/build.gradle.kts to true once login exists; until then the app shows the mock scenario.
+    // Live Firestore data needs a signed-in UM user (firestore.rules). On by default; set
+    // USE_LIVE_DATA=false in local.properties to use the bundled mock scenario for UI work.
     private val useLiveData = BuildConfig.USE_LIVE_DATA
 
     val hazardRepository: HazardRepository by lazy {
