@@ -1,8 +1,9 @@
 import { Firestore, Timestamp } from "firebase-admin/firestore";
-
 import { READINGS, SOURCE_STATUS } from "../ingest/store";
 import { Reading, evaluateRules } from "./rules";
 import { SyncResult, firestoreAlertStore, syncAlerts } from "./syncAlerts";
+import { logger } from "firebase-functions";
+import { PushSender, fcmSender, pushesFor, sendPushes } from "./pushAlerts";
 
 const MINUTE_MS = 60 * 1000;
 
@@ -26,9 +27,9 @@ export interface SavedReading extends Reading {
  * Keeps only readings the rules should use:
  * - drops MET warnings that have already ended (validTo in the past);
  * - drops readings older than their source's limit, so a source that goes down cannot keep an
- *   old alert alive. "Last updated" is the later of the reading's fetchedAt and its source's
- *   lastSuccessAt, because ingestion does not rewrite a reading whose value is unchanged
- *   (same as Freshness.lastUpdatedOf in the app).
+  *   old alert alive. "Last updated" is the later of the reading's fetchedAt and its source's
+  *   lastSuccessAt (same as Freshness.lastUpdatedOf in the app). Ingestion refreshes fetchedAt
+  *   on unchanged readings too, so lastSuccessAt is a backup.
  */
 export function usableReadings(
   readings: SavedReading[],
@@ -56,10 +57,15 @@ function toDate(value: unknown): Date | null {
 }
 
 /**
- * Runs after each ingestion (architecture.md steps 5-6): reads hazardReadings and sourceStatus,
- * keeps current readings only, applies the alert rules and creates or updates alerts.
+ * Runs after each ingestion (architecture.md steps 5-7): reads hazardReadings and sourceStatus,
+ * keeps current readings only, applies the alert rules, creates or updates alerts, and pushes
+ * new and escalated ones (FR2.1). On the emulator, pushes are dry runs.
  */
-export async function runAlertRules(db: Firestore, now: Date): Promise<SyncResult[]> {
+export async function runAlertRules(
+  db: Firestore,
+  now: Date,
+  send: PushSender = fcmSender(Boolean(process.env.FIRESTORE_EMULATOR_HOST)),
+): Promise<SyncResult[]> {
   const [readingSnap, statusSnap] = await Promise.all([
     db.collection(READINGS).get(),
     db.collection(SOURCE_STATUS).get(),
@@ -81,6 +87,11 @@ export async function runAlertRules(db: Firestore, now: Date): Promise<SyncResul
     fetchedAt: toDate(doc.get("fetchedAt")),
   }));
 
-  const candidates = evaluateRules(usableReadings(saved, lastSuccessAt, now), now);
-  return syncAlerts(firestoreAlertStore(db), candidates, now);
-}
+    const candidates = evaluateRules(usableReadings(saved, lastSuccessAt, now), now);
+    const results = await syncAlerts(firestoreAlertStore(db), candidates, now);
+
+    // Step 7 (FR2.1): push only new and escalated alerts.
+    const pushed = await sendPushes(pushesFor(results, candidates), send);
+    if (pushed > 0) logger.info("alert pushes sent", { pushed });
+    return results;
+  }

@@ -7,6 +7,10 @@ import { expireOldAlerts } from "./expireAlerts";
 import { HOLD_MS, Reading, evaluateRules } from "./rules";
 import { SavedReading, usableReadings } from "./runAlertRules";
 import { AlertStore, syncAlerts } from "./syncAlerts";
+import { TopicMessage } from "firebase-admin/messaging";
+
+import { CHANNEL_ALERTS, CHANNEL_DANGER, buildPush, pushesFor, sendPushes, topicFor } from "./pushAlerts";
+import { AlertCandidate } from "./rules";
 
 const NOW = new Date("2026-11-13T15:00:00+08:00");
 
@@ -167,5 +171,65 @@ describe("usableReadings", () => {
     const met = saved("m1", "met", 20 * MIN, { type: "weather_warning" });
     const doe = saved("d1", "doe", 20 * MIN, { type: "air_quality" });
     assert.deepEqual(usableReadings([met, doe], new Map(), NOW).map((r) => r.id), ["d1"]);
+  });
+});
+
+
+describe("alert pushes (FR2.1)", () => {
+  /** A short fake alert candidate for tests. */
+  function candidate(ruleId: string, level: AlertCandidate["level"]): AlertCandidate {
+    return {
+      ruleId,
+      hazardType: "flood_level",
+      level,
+      title: { en: "River level high near UM", ms: "" },
+      message: { en: "Avoid low-lying paths.", ms: "" },
+      readingIds: ["r1"],
+      expiresAt: NOW,
+    };
+  }
+
+  it("uses the same topic names as the app, with advisory instead of the stored alert", () => {
+    assert.equal(topicFor("flood_level", "alert"), "alerts_flood_level_advisory");
+    assert.equal(topicFor("weather_warning", "danger"), "alerts_weather_warning_danger");
+  });
+
+  it("starts the title with the level word and sends to the current level's topic", () => {
+    const push = buildPush("a1", candidate("flood_level", "warning"));
+    assert.equal(push.notification?.title, "Warning: River level high near UM");
+    assert.equal(push.topic, "alerts_flood_level_warning");
+    assert.equal(push.data?.alertId, "a1");
+    assert.equal(push.android?.notification?.channelId, CHANNEL_ALERTS);
+  });
+
+  it("uses the high-importance channel for Danger", () => {
+    const push = buildPush("a1", candidate("flood_level", "danger"));
+    assert.equal(push.android?.notification?.channelId, CHANNEL_DANGER);
+  });
+
+  it("pushes only new and escalated alerts, never updated ones", () => {
+    const candidates = [candidate("a", "warning"), candidate("b", "warning"), candidate("c", "danger")];
+    const pushes = pushesFor(
+      [
+        { ruleId: "a", alertId: "1", change: "new" },
+        { ruleId: "b", alertId: "2", change: "updated" },
+        { ruleId: "c", alertId: "3", change: "escalated" },
+      ],
+      candidates,
+    );
+    assert.deepEqual(pushes.map((p) => p.data?.alertId), ["1", "3"]);
+  });
+
+  it("keeps sending when one push fails", async () => {
+    const sent: string[] = [];
+    const count = await sendPushes(
+      [buildPush("1", candidate("a", "warning")), buildPush("2", candidate("b", "warning"))],
+      async (m: TopicMessage) => {
+        if (m.data?.alertId === "1") throw new Error("FCM down");
+        sent.push(m.data?.alertId ?? "");
+      },
+    );
+    assert.equal(count, 1);
+    assert.deepEqual(sent, ["2"]);
   });
 });
