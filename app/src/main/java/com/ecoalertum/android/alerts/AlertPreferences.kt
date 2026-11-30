@@ -48,3 +48,8 @@ object AlertTopics {
                 .map { topic(type, it) }
         }.toSet()
 }
+
+
+/** Whether these settings want a notification for [level] alerts about [hazard]. Same rule as [AlertTopics.topicsFor]. */
+fun AlertPreferences.wants(hazard: HazardType, level: Level): Boolean =
+    level == Level.DANGER || (level != Level.NORMAL && hazard in enabledHazards && level >= minLevel)

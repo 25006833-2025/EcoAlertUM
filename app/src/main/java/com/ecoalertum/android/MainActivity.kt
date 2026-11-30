@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import com.ecoalertum.android.alerts.AlertNotifier
 import com.ecoalertum.android.core.data.repository.DataState
@@ -47,6 +48,12 @@ class MainActivity : ComponentActivity() {
             checkAlertsForNotifications()
         }
 
+        // FR2.1: a push tapped while the app was closed arrives with an alertId extra. Turn it into the
+        // same deep link the local notification uses, so the app opens that alert's detail screen.
+        intent.getStringExtra("alertId")?.let { id ->
+            if (intent.data == null) intent.data = "ecoalertum://alert/$id".toUri()
+        }
+
         enableEdgeToEdge()
 
         setContent {
@@ -62,7 +69,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val state = repository.observeAlerts().first { it !is DataState.Loading }
             if (state is DataState.Success) {
-                AlertNotifier.notifyNewAlerts(this@MainActivity, state.data)
+                val preferences = (application as EcoAlertApplication).container.alertPreferencesStore.load()
+                AlertNotifier.notifyNewAlerts(this@MainActivity, state.data, preferences)
             }
         }
     }

@@ -30,4 +30,6 @@
     <string name="alert_prefs_danger_locked">Amaran Bahaya tidak boleh dimatikan. Ia sentiasa dihantar untuk semua bahaya.</string>
     <string name="alert_prefs_save">Simpan tetapan</string>
     <string name="alert_prefs_saved">Tetapan disimpan</string>
+    <string name="alert_channel_danger_name">Amaran bahaya tinggi</string>
+    <string name="alert_channel_danger_description">Bahaya yang mengancam nyawa berhampiran UM. Amaran ini sentiasa dihantar.</string>
 </resources>

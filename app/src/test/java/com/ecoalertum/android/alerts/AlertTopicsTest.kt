@@ -55,4 +55,14 @@ class AlertTopicsTest {
         val topics = AlertTopics.topicsFor(AlertPreferences(enabledHazards = emptySet()))
         assertEquals(ReadingType.entries.map { AlertTopics.topic(it, Level.DANGER) }.toSet(), topics)
     }
+
+    @Test
+    fun wantsFollowsTheSameRuleAsTheTopics() {
+        val prefs = AlertPreferences(enabledHazards = setOf(HazardType.RAIN), minLevel = Level.WARNING)
+        assertTrue(prefs.wants(HazardType.RAIN, Level.WARNING))
+        assertFalse(prefs.wants(HazardType.RAIN, Level.ADVISORY))
+        assertFalse(prefs.wants(HazardType.FLOOD, Level.WARNING))
+        assertTrue(prefs.wants(HazardType.FLOOD, Level.DANGER)) // Danger is always wanted
+        assertFalse(prefs.wants(HazardType.RAIN, Level.NORMAL))
+    }
 }
