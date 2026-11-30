@@ -20,4 +20,15 @@
     <string name="alert_channel_description">Official weather, flood and air-quality warnings for UM</string>
     <string name="alerts_settings_link">Alert settings</string>
     <string name="alerts_time_source" translatable="false">%1$s · %2$s</string>
+    <string name="alert_prefs_send_for">Send me alerts for</string>
+    <string name="alert_prefs_rain">Heavy rain and storms</string>
+    <string name="alert_prefs_rain_source">MET Malaysia warnings and rain gauges</string>
+    <string name="alert_prefs_flood">Flood</string>
+    <string name="alert_prefs_flood_source">River levels near UM</string>
+    <string name="alert_prefs_haze">Haze and air quality</string>
+    <string name="alert_prefs_haze_source">DOE air pollutant index</string>
+    <string name="alert_prefs_min_level">Lowest level to notify</string>
+    <string name="alert_prefs_danger_locked">Danger alerts can\'t be turned off. They\'re always sent for every hazard.</string>
+    <string name="alert_prefs_save">Save settings</string>
+    <string name="alert_prefs_saved">Settings saved</string>
 </resources>

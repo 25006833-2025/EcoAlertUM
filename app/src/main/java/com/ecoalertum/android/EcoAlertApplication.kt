@@ -12,5 +12,6 @@ class EcoAlertApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.syncAlertTopics() // FR2.2: keep topic subscriptions in line with the saved settings
     }
 }

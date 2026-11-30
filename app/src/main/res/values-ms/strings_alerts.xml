@@ -19,4 +19,15 @@
     <string name="alert_channel_name">Amaran bahaya</string>
     <string name="alert_channel_description">Amaran rasmi cuaca, banjir dan kualiti udara untuk UM</string>
     <string name="alerts_settings_link">Tetapan amaran</string>
+    <string name="alert_prefs_send_for">Hantar amaran untuk</string>
+    <string name="alert_prefs_rain">Hujan lebat dan ribut</string>
+    <string name="alert_prefs_rain_source">Amaran MET Malaysia dan tolok hujan</string>
+    <string name="alert_prefs_flood">Banjir</string>
+    <string name="alert_prefs_flood_source">Paras sungai berhampiran UM</string>
+    <string name="alert_prefs_haze">Jerebu dan kualiti udara</string>
+    <string name="alert_prefs_haze_source">Indeks pencemar udara JAS</string>
+    <string name="alert_prefs_min_level">Tahap terendah untuk dimaklumkan</string>
+    <string name="alert_prefs_danger_locked">Amaran Bahaya tidak boleh dimatikan. Ia sentiasa dihantar untuk semua bahaya.</string>
+    <string name="alert_prefs_save">Simpan tetapan</string>
+    <string name="alert_prefs_saved">Tetapan disimpan</string>
 </resources>
