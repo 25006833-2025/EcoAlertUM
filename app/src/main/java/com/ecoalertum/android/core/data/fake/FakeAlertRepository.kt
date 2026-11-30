@@ -1,5 +1,6 @@
 package com.ecoalertum.android.core.data.fake
 
+import com.ecoalertum.android.core.data.freshness.AlertState
 import com.ecoalertum.android.core.data.model.Alert
 import com.ecoalertum.android.core.data.model.HazardType
 import com.ecoalertum.android.core.data.repository.AlertRepository
@@ -23,7 +24,7 @@ class FakeAlertRepository(
 
     private val state = MutableStateFlow(State(alerts))
 
-    /** Makes every flow emit [DataState.Error] with the cached alerts. Pass null to clear. */
+    /** Pretends the last read failed: the alerts are then shown as outdated. Pass null to clear. */
     fun simulateError(message: String?) {
         state.update { it.copy(errorMessage = message) }
     }
@@ -34,12 +35,7 @@ class FakeAlertRepository(
         emitAll(state.map { it.toDataState(type) })
     }
 
-    private fun State.toDataState(type: HazardType?): DataState<List<Alert>> {
-        val matching = alerts
-            .filter { type == null || it.hazard == type }
-            .sortedByDescending { it.issuedAt }
-        errorMessage?.let { return DataState.Error(it, matching.ifEmpty { null }) }
-        // Alerts are pushed by the backend, so the fake list is never outdated.
-        return DataState.Success(matching, isOutdated = false, lastUpdated = nowMillis())
-    }
+    // Same rule as the Firestore repository. The fake list counts as just synced.
+    private fun State.toDataState(type: HazardType?): DataState<List<Alert>> =
+        AlertState.of(type, alerts, lastSyncedAt = nowMillis(), errorMessage = errorMessage)
 }

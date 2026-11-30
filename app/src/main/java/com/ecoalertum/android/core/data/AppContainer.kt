@@ -9,6 +9,7 @@ import com.ecoalertum.android.core.data.fake.FakeHazardRepository
 import com.ecoalertum.android.core.data.fake.MockJsonParser
 import com.ecoalertum.android.core.data.firestore.FirestoreAlertRepository
 import com.ecoalertum.android.core.data.firestore.FirestoreHazardRepository
+import com.ecoalertum.android.core.data.freshness.SharedPrefsSyncTimeStore
 import com.ecoalertum.android.core.data.repository.AlertRepository
 import com.ecoalertum.android.core.data.repository.BundledEmergencyContactRepository
 import com.ecoalertum.android.core.data.repository.EmergencyContactRepository
@@ -49,7 +50,7 @@ class AppContainer(context: Context) {
 
     val alertRepository: AlertRepository by lazy {
         if (useLiveData) {
-            FirestoreAlertRepository()
+            FirestoreAlertRepository(syncTimes = SharedPrefsSyncTimeStore(appContext))
         } else {
             FakeAlertRepository(MockJsonParser.parseAlerts(readAsset("mock/alerts.json")))
         }

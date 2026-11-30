@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FakeAlertRepositoryTest {
@@ -43,11 +44,11 @@ class FakeAlertRepositoryTest {
     }
 
     @Test
-    fun errorKeepsCachedAlerts() = runTest {
+    fun failedReadKeepsSavedAlertsAsOutdated() = runTest {
         repository.simulateError("Offline")
 
-        val error = currentState(null) as DataState.Error
-        assertEquals("Offline", error.message)
-        assertEquals(3, error.cachedData!!.size)
+        val success = currentState(null) as DataState.Success
+        assertTrue(success.isOutdated)
+        assertEquals(3, success.data.size)
     }
 }

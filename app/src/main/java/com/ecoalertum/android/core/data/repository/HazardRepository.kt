@@ -13,7 +13,8 @@ interface HazardRepository {
      * Emits [DataState.Loading] first, then [DataState.Success] as soon as any saved data exists,
      * even when a source is down (then `isOutdated = true`), and again whenever the data changes.
      * `isOutdated` is true if any reading in the list is outdated; `lastUpdated` is the oldest one.
-     * [DataState.Error] means the readings themselves could not be read.
+     * Readings from the offline cache are a Success with `isOutdated = true` (NFR1).
+     * [DataState.Error] means there is nothing to show, or nobody is signed in (see [ErrorReason]).
      */
     fun observeReadings(type: HazardType): Flow<DataState<List<HazardReading>>>
 }
