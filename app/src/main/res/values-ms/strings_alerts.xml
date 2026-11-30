@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Amaran (Modul 2) -->
+    <string name="alerts_filter_all">Semua</string>
+    <string name="alerts_filter_rain">Hujan</string>
+    <string name="alerts_filter_flood">Banjir</string>
+    <string name="alerts_filter_haze">Jerebu</string>
+    <string name="alerts_section_now">Sekarang</string>
+    <string name="alerts_section_past">Amaran lepas</string>
+    <string name="alerts_loading">Memuatkan amaran…</string>
+    <string name="alerts_error">Tidak dapat memuatkan amaran sekarang.</string>
+    <string name="alerts_empty">Tiada amaran lagi. Anda akan melihat amaran di sini apabila ia dikeluarkan untuk kawasan UM.</string>
+    <string name="alert_detail_title">Amaran</string>
+    <string name="alert_detail_not_found">Amaran ini tidak lagi tersedia.</string>
+    <string name="alert_detail_issued">Dikeluarkan %1$s</string>
+    <string name="alert_detail_until">Sehingga %1$s</string>
+    <string name="alert_detail_severity">Tahap</string>
+    <string name="alert_detail_what_to_do">Apa yang perlu dilakukan sekarang</string>
+    <string name="alert_channel_name">Amaran bahaya</string>
+    <string name="alert_channel_description">Amaran rasmi cuaca, banjir dan kualiti udara untuk UM</string>
+    <string name="alerts_settings_link">Tetapan amaran</string>
+</resources>

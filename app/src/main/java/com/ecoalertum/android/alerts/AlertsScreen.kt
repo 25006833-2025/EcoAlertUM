@@ -1,5 +1,6 @@
 package com.ecoalertum.android.alerts
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,12 +16,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -28,29 +32,35 @@ import com.ecoalertum.android.R
 import com.ecoalertum.android.core.data.model.Alert
 import com.ecoalertum.android.core.data.model.AlertStatus
 import com.ecoalertum.android.core.data.model.HazardType
+import com.ecoalertum.android.core.data.model.ReadingType
 import com.ecoalertum.android.core.data.repository.DataState
 import com.ecoalertum.android.home.LevelBadge
 import java.text.DateFormat
 import java.util.Date
 
-/** FR2.3: every alert, newest first, filterable by hazard. */
+/** FR2.3: every alert, newest first, filterable by hazard. Also used for the side menu's Alert history. */
 @Composable
 fun AlertsScreen(
     modifier: Modifier = Modifier,
     onAlertClick: (String) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     viewModel: AlertsViewModel = viewModel(factory = AlertsViewModel.Factory),
 ) {
     val state by viewModel.alerts.collectAsStateWithLifecycle()
     val selected by viewModel.selectedType.collectAsStateWithLifecycle()
 
     Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        // Wireframe: "Alert settings" link at the top right (FR2.2)
+        TextButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) {
+            Text(stringResource(R.string.alerts_settings_link))
+        }
         FilterRow(selected = selected, onSelect = viewModel::selectFilter)
         when (val s = state) {
             DataState.Loading -> CenteredText(stringResource(R.string.alerts_loading))
             // NFR1: if loading fails but we have saved alerts, still show them.
-            is DataState.Error -> s.cachedData?.let { AlertList(it, onAlertClick) }
+            is DataState.Error -> s.cachedData?.let { AlertList(it, onAlertClick, onOpenSettings) }
                 ?: CenteredText(stringResource(R.string.alerts_error))
-            is DataState.Success -> AlertList(s.data, onAlertClick)
+            is DataState.Success -> AlertList(s.data, onAlertClick, onOpenSettings)
         }
     }
 }
@@ -58,7 +68,7 @@ fun AlertsScreen(
 @Composable
 private fun FilterRow(selected: HazardType?, onSelect: (HazardType?) -> Unit) {
     Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FilterChip(
@@ -83,9 +93,9 @@ private fun HazardType.filterLabel(): Int = when (this) {
 }
 
 @Composable
-private fun AlertList(alerts: List<Alert>, onAlertClick: (String) -> Unit) {
+private fun AlertList(alerts: List<Alert>, onAlertClick: (String) -> Unit, onOpenSettings: () -> Unit) {
     if (alerts.isEmpty()) {
-        CenteredText(stringResource(R.string.alerts_empty))
+        EmptyState(onOpenSettings)
         return
     }
     // Active alerts go under "Right now", the rest under "Past alerts".
@@ -112,10 +122,40 @@ private fun AlertRow(alert: Alert, onAlertClick: (String) -> Unit) {
             LevelBadge(alert.level) // Dhanya's badge: severity word on its colour
             Text(alert.title.get("en"), style = MaterialTheme.typography.titleMedium)
             Text(
-                formatTime(alert.issuedAt),
+                stringResource(
+                    R.string.alerts_time_source,
+                    formatTime(alert.issuedAt),
+                    stringResource(alert.hazardType.sourceName()),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** Which official source each kind of alert comes from (same names as the Home cards). */
+@StringRes
+private fun ReadingType.sourceName(): Int = when (this) {
+    ReadingType.WEATHER_WARNING -> R.string.home_source_met
+    ReadingType.RAINFALL, ReadingType.FLOOD_LEVEL -> R.string.home_source_infobanjir
+    ReadingType.AIR_QUALITY -> R.string.home_source_doe
+}
+
+@Composable
+private fun EmptyState(onOpenSettings: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+    ) {
+        Text(
+            stringResource(R.string.alerts_empty),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        OutlinedButton(onClick = onOpenSettings) {
+            Text(stringResource(R.string.alerts_settings_link))
         }
     }
 }
