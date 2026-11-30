@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NFR1. Translations to confirm with a BM speaker. -->
+    <string name="freshness_outdated">Tidak terkini</string>
+    <string name="freshness_outdated_at">Tidak terkini · kemas kini terakhir %1$s</string>
+    <string name="freshness_outdated_badge">TIDAK TERKINI</string>
+    <string name="freshness_no_data_offline">Belum ada data tersimpan. Sambung ke internet untuk memuatkannya.</string>
+    <string name="freshness_sign_in_title">Log masuk untuk melihat data langsung</string>
+    <string name="freshness_sign_in_body">Bacaan rasmi dan amaran hanya tersedia untuk pelajar UM yang telah log masuk.</string>
+    <string name="freshness_sign_in_button">Log masuk</string>
+</resources>

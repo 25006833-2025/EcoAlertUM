@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NFR1: offline cache and outdated data, shared by Home and the Alerts screens. -->
+    <string name="freshness_outdated">Outdated</string>
+    <string name="freshness_outdated_at">Outdated · last updated %1$s</string>
+    <string name="freshness_outdated_badge">OUTDATED</string>
+    <string name="freshness_no_data_offline">No saved data yet. Connect to the internet to load it.</string>
+    <string name="freshness_sign_in_title">Sign in to see live data</string>
+    <string name="freshness_sign_in_body">Official readings and alerts are only available to signed-in UM students.</string>
+    <string name="freshness_sign_in_button">Sign in</string>
+</resources>

@@ -42,5 +42,5 @@ class AlertDetailViewModel(
 private fun DataState<List<Alert>>.pick(id: String): DataState<Alert?> = when (this) {
     DataState.Loading -> DataState.Loading
     is DataState.Success -> DataState.Success(data.firstOrNull { it.id == id }, isOutdated, lastUpdated)
-    is DataState.Error -> DataState.Error(message, cachedData?.firstOrNull { it.id == id }, lastUpdated)
+    is DataState.Error -> DataState.Error(message, cachedData?.firstOrNull { it.id == id }, lastUpdated, reason)
 }
