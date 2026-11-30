@@ -40,8 +40,8 @@ enum class LearnTopic(
     }
 }
 
-/** A 24 dp outline icon drawn from an SVG path, in the same style as the wireframe icons. */
-private fun lineIcon(name: String, path: String): ImageVector =
+/** A 24 dp outline icon drawn from an SVG path, in the same style as the wireframe icons. Also used by the badges. */
+internal fun lineIcon(name: String, path: String): ImageVector =
     ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
         .addPath(
             pathData = PathParser().parsePathString(path).toNodes(),

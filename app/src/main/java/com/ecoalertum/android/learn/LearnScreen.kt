@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
  * Learn tab homepage (Module 5), laid out as in the FR5 wireframe.
  * Working now: the "Right now" lesson cards (swipe), pre-quiz shortcut, My progress link,
  * and the topic tiles, which open that topic's quizzes (FR5.1).
- * Lessons (FR5.2) and badge counts (FR5.3) come in weeks 7 and 8.
+ * Lessons (FR5.2) and the badge count (FR5.3) are live too.
  */
 @Composable
 fun LearnScreen(
@@ -134,8 +134,7 @@ internal fun LearnContent(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
                     Icon(Icons.Filled.Star, contentDescription = null, tint = AlertAmber, modifier = Modifier.size(18.dp))
-                    // TODO(FR5.3): real badge count from the user's profile.
-                    Text(stringResource(R.string.learn_badges, 0), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.learn_badges, state.badgeCount), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
             }
         }

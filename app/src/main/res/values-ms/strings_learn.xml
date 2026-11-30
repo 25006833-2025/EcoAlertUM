@@ -91,4 +91,40 @@
     <!-- Kongsi -->
     <string name="quiz_share">Kongsi keputusan</string>
     <string name="quiz_share_text">Saya dapat %1$d/%2$d dalam kuiz \"%3$s\" EcoAlert UM! Belajar cara kekal selamat di kampus semasa banjir, jerebu dan ribut.</string>
+
+    <!-- Kemajuan & lencana saya (FR5.3) -->
+    <string name="progress_lessons_done">Pelajaran selesai</string>
+    <string name="progress_quizzes_taken">Kuiz dijawab</string>
+    <string name="progress_badges_earned">Lencana</string>
+    <string name="progress_scores_title">Sebelum vs selepas</string>
+    <string name="progress_scores_body">Markah pra-kuiz dan pasca-kuiz terkini anda bagi setiap topik.</string>
+    <string name="progress_badges_title">Lencana</string>
+    <string name="progress_badges_body">Kumpul lencana dengan menamatkan pelajaran dan berjaya dalam pasca-kuiz.</string>
+    <string name="progress_lesson_done">Pelajaran selesai</string>
+    <string name="progress_topic_floods">Banjir</string>
+    <string name="progress_topic_haze">Jerebu</string>
+    <string name="progress_topic_storms">Ribut</string>
+    <string name="progress_topic_heat">Cuaca panas</string>
+    <string name="progress_score_cd">%1$s: %2$d daripada %3$d</string>
+    <string name="progress_score_none_cd">%1$s: belum dijawab</string>
+    <string name="progress_badge_cd_earned">Lencana %1$s, diperoleh. %2$s</string>
+    <string name="progress_badge_cd_locked">Lencana %1$s, belum dibuka. %2$s</string>
+
+    <!-- Lencana (FR5.3) -->
+    <string name="badge_first_step">Langkah pertama</string>
+    <string name="badge_first_step_how">Jawab mana-mana kuiz.</string>
+    <string name="badge_lesson_learner">Pelajar tekun</string>
+    <string name="badge_lesson_learner_how">Tamatkan mana-mana pelajaran.</string>
+    <string name="badge_flood_ready">Sedia banjir</string>
+    <string name="badge_flood_ready_how">Tamatkan pelajaran banjir dan dapat sekurang-kurangnya 4 daripada 5 dalam pasca-kuiznya.</string>
+    <string name="badge_haze_ready">Sedia jerebu</string>
+    <string name="badge_haze_ready_how">Tamatkan pelajaran jerebu dan dapat sekurang-kurangnya 4 daripada 5 dalam pasca-kuiznya.</string>
+    <string name="badge_storm_ready">Sedia ribut</string>
+    <string name="badge_storm_ready_how">Tamatkan pelajaran ribut dan dapat sekurang-kurangnya 4 daripada 5 dalam pasca-kuiznya.</string>
+    <string name="badge_heat_ready">Sedia cuaca panas</string>
+    <string name="badge_heat_ready_how">Tamatkan pelajaran cuaca panas dan dapat sekurang-kurangnya 4 daripada 5 dalam pasca-kuiznya.</string>
+    <string name="badge_improver">Semakin maju</string>
+    <string name="badge_improver_how">Dapat markah pasca-kuiz yang lebih tinggi daripada pra-kuiznya.</string>
+    <string name="badge_climate_champion">Juara iklim</string>
+    <string name="badge_climate_champion_how">Kumpul keempat-empat lencana sedia.</string>
 </resources>

@@ -17,6 +17,8 @@ import com.ecoalertum.android.learn.lesson.BundledLessonRepository
 import com.ecoalertum.android.learn.lesson.LessonProgressStore
 import com.ecoalertum.android.learn.lesson.LessonRepository
 import com.ecoalertum.android.learn.lesson.SharedPrefsLessonProgressStore
+import com.ecoalertum.android.learn.progress.FirestoreBadgeSync
+import com.ecoalertum.android.learn.progress.ProgressRepository
 import com.ecoalertum.android.learn.quiz.BundledQuizRepository
 import com.ecoalertum.android.learn.quiz.FirestoreQuizAttemptRepository
 import com.ecoalertum.android.learn.quiz.QuizAttemptRepository
@@ -73,6 +75,12 @@ class AppContainer(context: Context) {
     // Module 5 (FR5.2): short lessons, bundled like the quizzes, and which ones are finished.
     val lessonRepository: LessonRepository by lazy { BundledLessonRepository { readAsset("lessons/lessons.json") } }
     val lessonProgressStore: LessonProgressStore by lazy { SharedPrefsLessonProgressStore(appContext) }
+
+    // Module 5 (FR5.3): progress page and badges, built from the two stores above.
+    // Earned badges are also copied to users/{uid}.badges when signed in.
+    val progressRepository: ProgressRepository by lazy {
+        ProgressRepository(quizRepository, lessonRepository, lessonProgressStore, quizScoreStore, FirestoreBadgeSync())
+    }
 
     private fun readAsset(path: String): String = assets.open(path).bufferedReader().use { it.readText() }
 }
