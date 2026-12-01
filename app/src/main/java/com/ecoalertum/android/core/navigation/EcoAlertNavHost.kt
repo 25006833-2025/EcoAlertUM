@@ -99,6 +99,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
             AlertsScreen(
                 onAlertClick = { id -> navController.navigate(Routes.alertDetail(id)) },
                 onSignIn = navController::navigateToLogin,
+                onOpenSettings = { navController.navigate(Routes.ALERT_PREFERENCES) { launchSingleTop = true } },
             )
         }
         composable(Routes.MAP) { MapScreen() }
@@ -116,7 +117,12 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
         composable(Routes.MY_REPORTS) {
             MyReportsScreen(onAddReport = { navController.navigate(Routes.SUBMIT_REPORT) })
         }
-        composable(Routes.ALERT_HISTORY) { AlertHistoryScreen() }
+        composable(Routes.ALERT_HISTORY) {
+            AlertHistoryScreen(
+                onAlertClick = { id -> navController.navigate(Routes.alertDetail(id)) },
+                onOpenSettings = { navController.navigate(Routes.ALERT_PREFERENCES) { launchSingleTop = true } },
+            )
+        }
         composable(Routes.ALERT_PREFERENCES) { AlertPreferencesScreen() }
         composable(Routes.EMERGENCY_CONTACTS) { EmergencyContactsScreen() }
         composable(Routes.ABOUT) { AboutScreen() }

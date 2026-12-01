@@ -16,5 +16,6 @@ class EcoAlertApplication : Application() {
         // Offline cache always; debug builds talk to the local emulators (Auth, Firestore, Functions).
         FirebaseSetup.configure(useEmulators = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
         container = AppContainer(this)
+        container.syncAlertTopics() // FR2.2: keep topic subscriptions in line with the saved settings
     }
 }
