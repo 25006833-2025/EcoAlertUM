@@ -60,7 +60,7 @@ object AlertNotifier {
         if (!canNotify(context)) return
         val notified = notifiedIds(context)
         alerts
-            .filter { it.status == AlertStatus.ACTIVE && preferences.wants(it.hazard, it.level) && it.id !in notified }
+            .filter { it.status == AlertStatus.ACTIVE && preferences.wants(it.hazard, it.level) && notifiedKey(it.id, it.level) !in notified }
             .forEach { alert ->
                 val levelWord = context.getString(alert.level.labelRes)
                 show(context, alert.id, "$levelWord: ${alert.title.get("en")}", alert.message.get("en"), alert.level)
@@ -89,6 +89,9 @@ object AlertNotifier {
         prefs.edit().putStringSet(KEY_NOTIFIED, notifiedIds(context) + alertId).apply()
     }
 
+    /** Remembers alert + level, so the same alert notifies again if it escalates (e.g. Advisory → Warning). */
+    private fun notifiedKey(alertId: String, level: Level): String = "$alertId:${level.value}"
+
     @SuppressLint("MissingPermission") // checked in canNotify()
     private fun show(context: Context, alertId: String, title: String, message: String, level: Level) {
         // Tapping opens the alert detail screen through the deep link in EcoAlertNavHost.
@@ -113,6 +116,7 @@ object AlertNotifier {
 
         // Tag = alert ID: a newer notification for the same alert replaces the old one (same as the server push).
         NotificationManagerCompat.from(context).notify(alertId, 0, notification)
-        markNotified(context, alertId)
+        markNotified(context, notifiedKey(alertId, level))
     }
+
 }

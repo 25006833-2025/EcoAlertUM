@@ -3,13 +3,15 @@ package com.ecoalertum.android
 import android.Manifest
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.content.Intent
+import androidx.compose.runtime.getValue
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.ecoalertum.android.alerts.AlertNotifier
 import com.ecoalertum.android.core.data.repository.DataState
@@ -20,8 +22,13 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
+
+    // FR2.1: the alert to open from a tapped push. Set in onCreate (app was closed)
+    // and onNewIntent (app was in the background).
+    private val alertToOpen = MutableStateFlow<String?>(null)
 
     // FR2.1: asks for notification permission (Android 13+), then checks the alerts.
     private val requestNotificationPermission =
@@ -48,19 +55,24 @@ class MainActivity : ComponentActivity() {
             checkAlertsForNotifications()
         }
 
-        // FR2.1: a push tapped while the app was closed arrives with an alertId extra. Turn it into the
-        // same deep link the local notification uses, so the app opens that alert's detail screen.
-        intent.getStringExtra("alertId")?.let { id ->
-            if (intent.data == null) intent.data = "ecoalertum://alert/$id".toUri()
-        }
+        // FR2.1: a push tapped while the app was closed arrives with an alertId extra.
+        alertToOpen.value = intent.getStringExtra("alertId")
 
         enableEdgeToEdge()
 
         setContent {
             EcoAlertUMTheme {
-                EcoAlertApp()
+                val openAlert by alertToOpen.collectAsStateWithLifecycle()
+                EcoAlertApp(alertToOpen = openAlert, onAlertOpened = { alertToOpen.value = null })
             }
         }
+    }
+
+    /** FR2.1: a push tapped while the app was in the background (singleTop, so no new activity). */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra("alertId")?.let { alertToOpen.value = it }
     }
 
     /** FR2.1 (Alpha): reads the alerts once and notifies any new ones that match the rule. */

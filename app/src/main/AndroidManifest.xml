@@ -19,10 +19,16 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.EcoAlertUM">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- FR2.1: tapping an alert push opens the app here with an alertId -->
+            <intent-filter>
+                <action android:name="com.ecoalertum.android.OPEN_ALERT" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 

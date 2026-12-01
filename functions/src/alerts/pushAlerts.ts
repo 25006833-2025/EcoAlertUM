@@ -44,9 +44,10 @@ export function buildPush(alertId: string, alert: AlertCandidate): TopicMessage 
     android: {
       priority: "high",
       notification: {
-        channelId: word === "danger" ? CHANNEL_DANGER : CHANNEL_ALERTS,
-        tag: alertId, // a newer push for the same alert replaces the old notification
-      },
+          channelId: word === "danger" ? CHANNEL_DANGER : CHANNEL_ALERTS,
+          tag: alertId, // a newer push for the same alert replaces the old notification
+          clickAction: "com.ecoalertum.android.OPEN_ALERT", // tapping opens MainActivity with alertId (see AndroidManifest)
+        },
     },
   };
 }

@@ -41,7 +41,10 @@ import kotlinx.coroutines.launch
 /** Root composable: side menu, top bar, bottom bar and the navigation graph. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EcoAlertApp() {
+fun EcoAlertApp(
+    alertToOpen: String? = null,
+    onAlertOpened: () -> Unit = {},
+) {
     val navController = rememberNavController()
 
     // Module 6: one login session for the whole app. It decides where the app opens and
@@ -67,6 +70,14 @@ fun EcoAlertApp() {
     val currentDestination = backStackEntry?.destination
     // Top bar, side menu and bottom bar only appear on the main screens (not on login, later).
     val inMainGraph = currentDestination?.hierarchy?.any { it.route == Routes.MAIN_GRAPH } == true
+
+    // FR2.1: open the alert from a tapped push, but only once the main screens show (after login).
+    LaunchedEffect(alertToOpen, inMainGraph) {
+        if (alertToOpen != null && inMainGraph) {
+            navController.navigate(Routes.alertDetail(alertToOpen))
+            onAlertOpened()
+        }
+    }
 
     // Screen title in the top bar. Screens not listed here keep the app name.
     val titleRes = when (currentDestination?.route) {
