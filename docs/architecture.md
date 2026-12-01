@@ -73,7 +73,7 @@ Visual tip: draw the **official sources and the AI API reachable only from Cloud
 1. Scheduler fires `ingestOfficialData`.
 2. The function fetches InfoBanjir and finds Sg. Klang di Bukit Putra (F2), `0232121WL`, at 25.12 m. That is at or above the station's Waspada threshold of 24.70 m, so it maps to `level = alert` and upserts the reading.
 3. Rule `flood_level` matches. No active alert has the same `ruleId` and `area`, so the function creates one.
-4. FCM sends to topics `alerts_en` and `alerts_ms`, each with text in its own language. The phone shows a notification.
+4. FCM sends to the topic for the alert's type and level (e.g. `alerts_flood_level_warning`). Phones subscribed to it show a notification.
 5. The app's Firestore listener updates the dashboard and alert list.
 
 **Flow 2: A source goes down**
@@ -128,7 +128,7 @@ The app also checks the domain at sign-up, so users get a clear error message. T
 
 **5. Firestore offline cache is the second cache layer.** The Android SDK keeps the last-read documents on the device. With no signal (common in basements during a storm), the dashboard, alerts and emergency contacts still open. Two layers: the server cache covers the source being down, and the device cache covers the phone being offline.
 
-**6. FCM topics for broadcasts, tokens for one-to-one pushes.** Campus-wide alerts go to topics (`alerts_en`, `alerts_ms`). That is one send per language and scales to any number of users. The app subscribes to the topic that matches the user's language setting. Direct tokens are only for personal messages such as "your report was verified".
+**6. FCM topics for broadcasts, tokens for one-to-one pushes.** Campus-wide alerts go to one topic per alert type and level: `alerts_{type}_{level}`, where type is `weather_warning`, `rainfall`, `flood_level` or `air_quality` and level is `advisory`, `warning` or `danger` (12 topics). The server sends each new or escalated alert to the topic for its type and current level, once. The app subscribes from the student's chosen minimum level up for each hazard they turned on, plus every `_danger` topic, which cannot be turned off (FR2.2). This needs no login and no stored tokens. English only for v1; Malay can use `titleLocKey`/`bodyLocKey` later instead of more topics. The app's three switches map to types as follows: Rain covers `weather_warning` and `rainfall`, Flood covers `flood_level`, and Haze covers `air_quality`. Direct tokens are only for personal messages such as "your report was verified".
 
 **7. One shared `Level` scale.** MET, InfoBanjir and DOE each use different wording and thresholds. Mapping them all to `normal / alert / warning / danger` gives the UI one colour code and the rules engine one comparison. The mapping table also makes a good presentation slide.
 

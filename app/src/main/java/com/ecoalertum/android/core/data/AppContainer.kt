@@ -25,6 +25,11 @@ import com.ecoalertum.android.learn.quiz.QuizAttemptRepository
 import com.ecoalertum.android.learn.quiz.QuizRepository
 import com.ecoalertum.android.learn.quiz.QuizScoreStore
 import com.ecoalertum.android.learn.quiz.SharedPrefsQuizScoreStore
+import com.ecoalertum.android.alerts.AlertPreferencesStore
+import com.ecoalertum.android.alerts.AlertTopics
+import com.ecoalertum.android.alerts.FirebaseTopicSubscriber
+import com.ecoalertum.android.alerts.SharedPrefsAlertPreferencesStore
+import com.ecoalertum.android.alerts.TopicSubscriber
 
 /**
  * Creates the app's repositories once. Screens get them from here instead of constructing them,
@@ -80,6 +85,15 @@ class AppContainer(context: Context) {
     // Earned badges are also copied to users/{uid}.badges when signed in.
     val progressRepository: ProgressRepository by lazy {
         ProgressRepository(quizRepository, lessonRepository, lessonProgressStore, quizScoreStore, FirestoreBadgeSync())
+    }
+
+    // Module 2 (FR2.2): alert settings saved on the phone, and the FCM topics they map to.
+    val alertPreferencesStore: AlertPreferencesStore by lazy { SharedPrefsAlertPreferencesStore(appContext) }
+    val topicSubscriber: TopicSubscriber by lazy { FirebaseTopicSubscriber() }
+
+    /** Makes the phone's topic subscriptions match the saved alert settings (on app start). */
+    fun syncAlertTopics() {
+        topicSubscriber.apply(AlertTopics.topicsFor(alertPreferencesStore.load()))
     }
 
     private fun readAsset(path: String): String = assets.open(path).bufferedReader().use { it.readText() }
