@@ -121,6 +121,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
             AlertHistoryScreen(
                 onAlertClick = { id -> navController.navigate(Routes.alertDetail(id)) },
                 onOpenSettings = { navController.navigate(Routes.ALERT_PREFERENCES) { launchSingleTop = true } },
+                onSignIn = navController::navigateToLogin,
             )
         }
         composable(Routes.ALERT_PREFERENCES) { AlertPreferencesScreen() }

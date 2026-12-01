@@ -9,6 +9,12 @@ fun AlertHistoryScreen(
     modifier: Modifier = Modifier,
     onAlertClick: (String) -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onSignIn: () -> Unit = {},
 ) {
-    AlertsScreen(modifier = modifier, onAlertClick = onAlertClick, onOpenSettings = onOpenSettings)
+    AlertsScreen(
+        modifier = modifier,
+        onAlertClick = onAlertClick,
+        onOpenSettings = onOpenSettings,
+        onSignIn = onSignIn,
+    )
 }
