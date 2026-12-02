@@ -6,6 +6,7 @@ import com.ecoalertum.android.core.data.model.HazardReading
 import com.ecoalertum.android.core.data.model.Level
 import com.ecoalertum.android.core.data.model.ReadingType
 import com.ecoalertum.android.core.data.repository.DataState
+import com.ecoalertum.android.core.data.repository.ErrorReason
 import kotlin.math.roundToInt
 
 /** Pure rules that turn repository states into [HomeUiState]. No Android code, so it is unit tested on the JVM. */
@@ -19,6 +20,9 @@ object HomeUiStateMapper {
         nowMillis: Long,
         language: String,
     ): HomeUiState {
+        if (listOf(rain, flood, haze, alerts).any { it is DataState.Error && it.reason == ErrorReason.NOT_SIGNED_IN }) {
+            return HomeUiState.NotSignedIn
+        }
         val weatherCard = cardState(rain) { weatherCard(it, nowMillis, language) }
         val floodCard = cardState(flood, ::floodCard)
         val airCard = cardState(haze, ::airCard)

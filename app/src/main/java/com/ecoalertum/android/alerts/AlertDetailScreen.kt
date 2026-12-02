@@ -25,6 +25,9 @@ import com.ecoalertum.android.R
 import com.ecoalertum.android.core.data.model.AlertStatus
 import com.ecoalertum.android.core.data.model.Level
 import com.ecoalertum.android.core.data.repository.DataState
+import com.ecoalertum.android.core.data.repository.ErrorReason
+import com.ecoalertum.android.core.ui.OutdatedLabel
+import com.ecoalertum.android.core.ui.SignInPrompt
 import com.ecoalertum.android.home.LevelBadge
 import com.ecoalertum.android.home.labelRes
 import java.text.DateFormat
@@ -36,9 +39,15 @@ import androidx.compose.material3.Button
 fun AlertDetailScreen(
     modifier: Modifier = Modifier,
     onExplainWithAI: (String) -> Unit = {},
+    onSignIn: () -> Unit = {},
     viewModel: AlertDetailViewModel = viewModel(factory = AlertDetailViewModel.Factory),
 ) {
     val state by viewModel.alert.collectAsStateWithLifecycle()
+    val error = state as? DataState.Error
+    if (error?.reason == ErrorReason.NOT_SIGNED_IN) {
+        SignInPrompt(onSignIn, modifier)
+        return
+    }
     val alert = when (val s = state) {
         is DataState.Success -> s.data
         is DataState.Error -> s.cachedData
@@ -47,7 +56,11 @@ fun AlertDetailScreen(
 
     if (alert == null) {
         Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            val text = if (state is DataState.Loading) R.string.alerts_loading else R.string.alert_detail_not_found
+            val text = when {
+                state is DataState.Loading -> R.string.alerts_loading
+                error?.reason == ErrorReason.NO_DATA_OFFLINE -> R.string.freshness_no_data_offline
+                else -> R.string.alert_detail_not_found
+            }
             Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
         }
         return
@@ -57,6 +70,9 @@ fun AlertDetailScreen(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // NFR1: this alert came from the offline cache or an old copy.
+        (state as? DataState.Success)?.takeIf { it.isOutdated }?.let { OutdatedLabel(it.lastUpdated) }
+
         // Header: severity, title, times
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -1,7 +1,6 @@
 package com.ecoalertum.android
 
 import android.Manifest
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.Intent
 import androidx.compose.runtime.getValue
@@ -17,9 +16,6 @@ import com.ecoalertum.android.alerts.AlertNotifier
 import com.ecoalertum.android.core.data.repository.DataState
 import com.ecoalertum.android.core.ui.EcoAlertApp
 import com.ecoalertum.android.ui.theme.EcoAlertUMTheme
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,11 +35,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-            FirebaseAuth.getInstance().useEmulator("10.0.2.2", 9099)
-            FirebaseFirestore.getInstance().useEmulator("10.0.2.2", 8080)
-            FirebaseFunctions.getInstance().useEmulator("10.0.2.2", 5001)
-        }
+        // Firebase (emulators in debug, offline cache) is set up once in EcoAlertApplication.
 
         // FR2.1: notifications
         AlertNotifier.createChannel(this)

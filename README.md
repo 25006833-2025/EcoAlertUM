@@ -58,6 +58,8 @@ ui/theme/   Colours, typography, theme (owned by UI/UX)
    ```
    The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
+The app reads live Firestore data (debug builds use the local emulators, so sign in with an emulator account). For UI work without Firebase, add `USE_LIVE_DATA=false` to `local.properties` and sync Gradle: Home and Alerts then show the bundled mock scenario.
+
   
 ### AI Assistant Backend (Module 4 — Week 4)
 

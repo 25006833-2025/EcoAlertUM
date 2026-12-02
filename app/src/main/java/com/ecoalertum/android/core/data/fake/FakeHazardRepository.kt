@@ -47,7 +47,7 @@ class FakeHazardRepository(
         state.update { it.copy(downSources = it.downSources - source) }
     }
 
-    /** Makes every flow emit [DataState.Error] with the cached readings. Pass null to clear. */
+    /** Pretends the last read failed: saved readings are then shown as outdated. Pass null to clear. */
     fun simulateError(message: String?) {
         state.update { it.copy(errorMessage = message) }
     }

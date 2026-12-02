@@ -29,7 +29,7 @@ fun HomeTopBarStatus(homeEntry: ViewModelStoreOwner, modifier: Modifier = Modifi
     val formatTime = rememberTimeFormatter()
 
     val text = when {
-        content.isOutdated -> stringResource(R.string.home_chip_offline)
+        content.isOutdated -> stringResource(R.string.freshness_outdated)
         content.updatedAt != null -> stringResource(R.string.home_chip_updated, formatTime(content.updatedAt))
         else -> return
     }
