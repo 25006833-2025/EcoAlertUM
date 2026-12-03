@@ -454,20 +454,35 @@ const MAX_VERIFIED_REPORTS = 20;
 const REPORT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 export interface VerifiedReportContext {
-  id: string;
   category: string;
-  description: string;
-  locationLabel: string;
   status: "verified";
   createdAt: string | null;
   verifiedAt: string | null;
   informationType: "verified_student_report";
 }
 
+const ALLOWED_REPORT_CATEGORIES = new Set([
+  "flooded_walkway",
+  "fallen_tree",
+  "blocked_drain",
+  "custom",
+]);
+
+function normalizeReportCategory(value: unknown): string {
+  if (
+    typeof value === "string" &&
+    ALLOWED_REPORT_CATEGORIES.has(value)
+  ) {
+    return value;
+  }
+
+  return "other";
+}
+
 export function normalizeVerifiedReport(
-  id: string,
+  _id: string,
   data: DocumentData,
-  now: Date,
+  now: Date
 ): VerifiedReportContext | null {
   if (data.status !== "verified") {
     return null;
@@ -486,28 +501,14 @@ export function normalizeVerifiedReport(
   }
 
   return {
-    id,
-
-    category:
-      stringOrNull(data.category) ?? "unknown",
-
-    description:
-      (stringOrNull(data.description) ?? "")
-        .slice(0, 500),
-
-    locationLabel:
-      stringOrNull(data.locationLabel) ??
-      "Unknown location",
-
+    category: normalizeReportCategory(data.category),
     status: "verified",
-
     createdAt: toIsoString(data.createdAt),
-
     verifiedAt: toIsoString(data.verifiedAt),
-
     informationType: "verified_student_report",
   };
 }
+
 export async function loadVerifiedReports(
   db: Firestore,
   now: Date = new Date(),
@@ -690,6 +691,7 @@ export function getEmergencyGuidance(): EmergencyGuidanceContext {
     campusDirectoryLocation: "Emergency Contacts screen",
   };
 }
+
 export interface HazardContext {
   currentTime: string;
   timeZone: string;
@@ -700,6 +702,10 @@ export interface HazardContext {
   verifiedReports: VerifiedReportContext[];
   forecasts: ForecastContext[];
   emergencyGuidance: EmergencyGuidanceContext;
+  executionEnvironment: "emulator" | "deployed" | "unknown";
+
+  unavailableSections: string[];
+  selectedAlertLookupFailed: boolean;
 }
 
 export async function buildHazardContext(
@@ -707,33 +713,82 @@ export async function buildHazardContext(
   alertId?: string,
   now: Date = new Date(),
 ): Promise<HazardContext> {
+  const unavailableSections: string[] = [];
+
   const [
-    officialData,
-    verifiedReports,
-    forecasts,
-  ] = await Promise.all([
+    officialResult,
+    reportsResult,
+    forecastsResult,
+  ] = await Promise.allSettled([
     loadOfficialReadings(db, now),
     loadVerifiedReports(db, now),
     loadForecasts(db, now),
   ]);
 
-  const { readings, sources } = officialData;
+  let readings: HazardReadingContext[] = [];
+  let sources: SourceContext[] = [];
+  let verifiedReports: VerifiedReportContext[] = [];
+  let forecasts: ForecastContext[] = [];
 
-  const [selectedAlert, activeAlerts] =
-    await Promise.all([
-      alertId
-        ? loadSelectedAlert(
-            db,
-            alertId,
-            readings,
-            now,
-          )
-        : Promise.resolve(null),
+  if (officialResult.status === "fulfilled") {
+    readings = officialResult.value.readings;
+    sources = officialResult.value.sources;
+  } else {
+    unavailableSections.push("officialReadings");
+    console.error("Failed to load official readings.");
+  }
 
-      loadActiveAlerts(db, readings, now),
-    ]);
+  if (reportsResult.status === "fulfilled") {
+    verifiedReports = reportsResult.value;
+  } else {
+    unavailableSections.push("verifiedReports");
+    console.error("Failed to load verified reports.");
+  }
+
+  if (forecastsResult.status === "fulfilled") {
+    forecasts = forecastsResult.value;
+  } else {
+    unavailableSections.push("forecasts");
+    console.error("Failed to load forecasts.");
+  }
+
+  const [
+    selectedAlertResult,
+    activeAlertsResult,
+  ] = await Promise.allSettled([
+    alertId
+      ? loadSelectedAlert(db, alertId, readings, now)
+      : Promise.resolve(null),
+
+    loadActiveAlerts(db, readings, now),
+  ]);
+
+  let selectedAlert: AlertContext | null = null;
+  let activeAlerts: AlertContext[] = [];
+  let selectedAlertLookupFailed = false;
+
+  if (selectedAlertResult.status === "fulfilled") {
+    selectedAlert = selectedAlertResult.value;
+  } else {
+    selectedAlertLookupFailed = true;
+    unavailableSections.push("selectedAlert");
+    console.error("Failed to load selected alert.");
+  }
+
+  if (activeAlertsResult.status === "fulfilled") {
+    activeAlerts = activeAlertsResult.value;
+  } else {
+    unavailableSections.push("activeAlerts");
+    console.error("Failed to load active alerts.");
+  }
 
   return {
+    executionEnvironment:
+        process.env.FUNCTIONS_EMULATOR === "true"
+            ? "emulator"
+            : process.env.K_SERVICE
+            ? "deployed"
+            : "unknown",
     currentTime: now.toISOString(),
     timeZone: "Asia/Kuala_Lumpur",
     selectedAlert,
@@ -743,5 +798,508 @@ export async function buildHazardContext(
     verifiedReports,
     forecasts,
     emergencyGuidance: getEmergencyGuidance(),
+    unavailableSections,
+    selectedAlertLookupFailed,
   };
+}
+
+export function getExplanationSources(
+  context: HazardContext,
+  language: "en" | "ms"
+): string[] {
+  const sources = new Set<string>();
+  const isMalay = language === "ms";
+  const now = new Date(context.currentTime);
+
+  const isEmulator =
+    context.executionEnvironment === "emulator";
+
+  const environmentLabel = isEmulator
+    ? isMalay
+      ? " (persekitaran ujian)"
+      : " (test environment)"
+    : "";
+
+  if (context.selectedAlert) {
+    sources.add(
+      (
+        isMalay
+          ? "Rekod amaran EcoAlert UM"
+          : "EcoAlert UM alert record"
+      ) + environmentLabel
+    );
+
+    for (
+      const reading of context.selectedAlert.associatedReadings
+    ) {
+      if (!canUseReadingAsCurrent(reading, now)) {
+        continue;
+      }
+
+      switch (reading.source) {
+        case "met":
+          sources.add(
+            "MET Malaysia" + environmentLabel
+          );
+          break;
+
+        case "infobanjir":
+          sources.add(
+            "Public InfoBanjir (JPS)" + environmentLabel
+          );
+          break;
+
+        case "doe":
+          sources.add(
+            (
+              isMalay
+                ? "Jabatan Alam Sekitar (JAS)"
+                : "Department of Environment (DOE)"
+            ) + environmentLabel
+          );
+          break;
+      }
+    }
+  }
+
+  return Array.from(sources);
+}
+
+export function canUseReadingAsCurrent(
+  reading: HazardReadingContext,
+  now: Date = new Date()
+): boolean {
+  if (
+    reading.freshness !== "fresh" ||
+    reading.sourceAvailable !== true ||
+    reading.stationMissing
+  ) {
+    return false;
+  }
+
+  // Weather warnings are evaluated using their validity period.
+  if (reading.type === "weather_warning") {
+    return reading.validity === "current";
+  }
+
+  if (reading.validity !== "not_applicable") {
+    return false;
+  }
+
+  // Measurements require a valid observation timestamp.
+  if (!reading.observedAt) {
+    return false;
+  }
+
+  const observedAt = new Date(reading.observedAt);
+
+  if (!Number.isFinite(observedAt.getTime())) {
+    return false;
+  }
+
+  const maxAge = MAX_AGE_MS[reading.source];
+
+  if (maxAge === undefined) {
+    return false;
+  }
+
+  const observationAge =
+    now.getTime() - observedAt.getTime();
+
+  return (
+    observationAge >= 0 &&
+    observationAge <= maxAge
+  );
+}
+
+export function sanitizeReadingForPrompt(
+  reading: HazardReadingContext,
+  now: Date = new Date()
+) {
+  const canUseAsCurrent =
+    canUseReadingAsCurrent(reading, now);
+
+  return {
+    ...reading,
+    observedAtMYT: formatMalaysiaTime(reading.observedAt),
+    fetchedAtMYT: formatMalaysiaTime(reading.fetchedAt),
+    validFromMYT: formatMalaysiaTime(reading.validFrom),
+    validToMYT: formatMalaysiaTime(reading.validTo),
+
+    value: canUseAsCurrent
+      ? reading.value
+      : null,
+
+    previousValue: canUseAsCurrent
+      ? reading.previousValue
+      : null,
+
+    thresholds: canUseAsCurrent
+      ? reading.thresholds
+      : null,
+
+    level: canUseAsCurrent
+      ? reading.level
+      : "unknown",
+
+    summary: canUseAsCurrent
+      ? reading.summary
+      : {
+          en: "",
+          ms: "",
+        },
+
+    canUseAsCurrent,
+
+    measurementWithheld: !canUseAsCurrent,
+  };
+}
+
+export function prepareHazardContextForPrompt(
+  context: HazardContext
+) {
+  const now = new Date(context.currentTime);
+
+  const sanitizeAlert = (alert: AlertContext) => {
+    const hasCurrentReadings =
+      alert.associatedReadings.length > 0 &&
+      alert.missingReadingIds.length === 0 &&
+      alert.associatedReadings.every(
+        (reading) => canUseReadingAsCurrent(reading, now)
+      );
+
+    const canDescribeCurrentConditions =
+      alert.effectiveStatus === "active" &&
+      hasCurrentReadings &&
+      !context.unavailableSections.includes(
+        "officialReadings"
+      );
+
+    return {
+      ...alert,
+
+      issuedAtMYT: formatMalaysiaTime(alert.issuedAt),
+      expiresAtMYT: formatMalaysiaTime(alert.expiresAt),
+
+      alertTextInformationType: "recorded_alert_information",
+
+      canDescribeCurrentConditions,
+
+      title: canDescribeCurrentConditions
+        ? alert.title
+        : { en: "", ms: "" },
+
+      message: canDescribeCurrentConditions
+        ? alert.message
+        : { en: "", ms: "" },
+
+      alertTextWithheld: !canDescribeCurrentConditions,
+
+      associatedReadings: alert.associatedReadings.map(
+        (reading) => sanitizeReadingForPrompt(reading, now)
+      ),
+    };
+  };
+
+  return {
+    ...context,
+
+    currentTimeMYT: formatMalaysiaTime(context.currentTime),
+
+    selectedAlert: context.selectedAlert
+      ? sanitizeAlert(context.selectedAlert)
+      : null,
+
+    activeAlerts: context.activeAlerts.map(sanitizeAlert),
+
+    readings: context.readings.map(
+      (reading) => sanitizeReadingForPrompt(reading, now)
+    ),
+
+    forecasts: context.forecasts.map((forecast) => ({
+      ...forecast,
+
+      days:
+        forecast.freshness === "fresh"
+          ? forecast.days
+          : [],
+    })),
+  };
+}
+
+export function getExplanationNotices(
+  context: HazardContext,
+  language: "en" | "ms"
+): string[] {
+  const notices = new Set<string>();
+  const isMalay = language === "ms";
+
+  const alert = context.selectedAlert;
+
+  if (context.executionEnvironment === "emulator") {
+    notices.add(
+      isMalay
+        ? "Maklumat ini daripada persekitaran ujian tempatan dan tidak mengesahkan keadaan sebenar kampus."
+        : "This information comes from a local testing environment and does not confirm actual campus conditions."
+    );
+  }
+
+  if (!alert) {
+    return Array.from(notices);
+  }
+
+  if (alert.effectiveStatus === "expired") {
+    notices.add(
+      isMalay
+        ? "Amaran ini telah tamat tempoh."
+        : "This alert has expired."
+    );
+  }
+
+  if (alert.effectiveStatus === "cancelled") {
+    notices.add(
+      isMalay
+        ? "Amaran ini telah dibatalkan."
+        : "This alert has been cancelled."
+    );
+  }
+
+  if (alert.effectiveStatus === "unknown") {
+    notices.add(
+      isMalay
+        ? "Status semasa amaran ini tidak dapat dipastikan."
+        : "The current status of this alert cannot be confirmed."
+    );
+  }
+
+  const readings = alert.associatedReadings;
+
+  if (
+    readings.some(
+      (reading) => reading.freshness === "unavailable"
+    )
+  ) {
+    notices.add(
+      isMalay
+        ? "Sekurang-kurangnya satu sumber data berkaitan tidak tersedia buat masa ini."
+        : "At least one associated data source is currently unavailable."
+    );
+  }
+
+  if (
+    readings.some(
+      (reading) => reading.freshness === "outdated"
+    )
+  ) {
+    notices.add(
+      isMalay
+        ? "Sebahagian bacaan berkaitan sudah lapuk dan tidak mewakili keadaan semasa."
+        : "Some associated readings are outdated and do not represent current conditions."
+    );
+  }
+
+  if (
+    readings.some(
+      (reading) => reading.freshness === "unknown"
+    )
+  ) {
+    notices.add(
+      isMalay
+        ? "Kesegaran sebahagian data berkaitan tidak dapat dipastikan."
+        : "The freshness of some associated data cannot be confirmed."
+    );
+  }
+
+  if (
+    context.unavailableSections.includes("officialReadings") ||
+    alert.missingReadingIds.length > 0 ||
+    readings.length === 0 ||
+    readings.some(
+      (reading) => !canUseReadingAsCurrent(reading)
+    )
+  ) {
+    notices.add(
+      isMalay
+        ? "Maklumat yang tersedia tidak mencukupi untuk mengesahkan keadaan semasa sepenuhnya."
+        : "The available information is insufficient to fully confirm current conditions."
+    );
+  }
+
+  return Array.from(notices);
+}
+
+export function formatMalaysiaTime(
+  value: string | null
+): string | null {
+  if (!value) {
+    return null;
+  }
+
+  const date = new Date(value);
+
+  if (!Number.isFinite(date.getTime())) {
+    return null;
+  }
+
+  const formatted = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kuala_Lumpur",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+
+  return `${formatted} MYT (UTC+8)`;
+}
+
+export function canGenerateCurrentExplanation(
+  context: HazardContext
+): boolean {
+  const alert = context.selectedAlert;
+  const now = new Date(context.currentTime);
+
+  if (!alert) {
+    return false;
+  }
+
+  return (
+    alert.effectiveStatus === "active" &&
+    !context.unavailableSections.includes("officialReadings") &&
+    alert.associatedReadings.length > 0 &&
+    alert.missingReadingIds.length === 0 &&
+    alert.associatedReadings.every(
+      (reading) => canUseReadingAsCurrent(reading, now)
+    )
+  );
+}
+
+export function getChatSources(
+  context: HazardContext,
+  language: "en" | "ms"
+): string[] {
+  const sources = new Set<string>();
+  const isMalay = language === "ms";
+  const now = new Date(context.currentTime);
+
+  const environmentLabel =
+    context.executionEnvironment === "emulator"
+      ? isMalay
+        ? " (persekitaran ujian)"
+        : " (test environment)"
+      : "";
+
+  if (
+    context.selectedAlert ||
+    context.activeAlerts.length > 0
+  ) {
+    sources.add(
+      (isMalay
+        ? "Rekod amaran EcoAlert UM"
+        : "EcoAlert UM alert records") +
+        environmentLabel
+    );
+  }
+
+  const readings = [
+    ...context.readings,
+    ...(context.selectedAlert?.associatedReadings ?? []),
+    ...context.activeAlerts.flatMap(
+      (alert) => alert.associatedReadings
+    ),
+  ];
+
+  for (const reading of readings) {
+    if (!canUseReadingAsCurrent(reading, now)) {
+      continue;
+    }
+
+    switch (reading.source) {
+      case "met":
+        sources.add("MET Malaysia" + environmentLabel);
+        break;
+
+      case "infobanjir":
+        sources.add(
+          "Public InfoBanjir (JPS)" + environmentLabel
+        );
+        break;
+
+      case "doe":
+        sources.add(
+          (isMalay
+            ? "Jabatan Alam Sekitar (JAS)"
+            : "Department of Environment (DOE)") +
+            environmentLabel
+        );
+        break;
+    }
+  }
+
+  if (context.verifiedReports.length > 0) {
+    sources.add(
+      (isMalay
+        ? "Laporan pelajar yang disahkan"
+        : "Verified student reports") +
+        environmentLabel
+    );
+  }
+
+  if (
+    context.forecasts.some(
+      (forecast) => forecast.freshness === "fresh"
+    )
+  ) {
+    sources.add(
+      (isMalay
+        ? "Ramalan cuaca MET Malaysia"
+        : "MET Malaysia weather forecasts") +
+        environmentLabel
+    );
+  }
+
+  sources.add(
+    isMalay
+      ? "Panduan keselamatan umum EcoAlert UM"
+      : "General EcoAlert UM safety guidance"
+  );
+
+  return Array.from(sources);
+}
+
+export function getChatNotices(
+  context: HazardContext,
+  language: "en" | "ms"
+): string[] {
+  const notices = new Set(
+    getExplanationNotices(context, language)
+  );
+
+  const isMalay = language === "ms";
+
+  if (context.unavailableSections.length > 0) {
+    notices.add(
+      isMalay
+        ? "Sebahagian maklumat bahaya tidak tersedia buat masa ini."
+        : "Some hazard information is currently unavailable."
+    );
+  }
+
+  const now = new Date(context.currentTime);
+
+  const hasCurrentReadings = context.readings.some(
+    (reading) => canUseReadingAsCurrent(reading, now)
+  );
+
+  if (!hasCurrentReadings) {
+    notices.add(
+      isMalay
+        ? "Tiada bacaan bahaya terkini yang mencukupi untuk mengesahkan keadaan semasa."
+        : "There are insufficient current hazard readings to confirm present conditions."
+    );
+  }
+
+  return Array.from(notices);
 }

@@ -15,16 +15,28 @@ data class HazardReport(
     @DocumentId val id: String = "",
     val reporterUid: String = "",
     val category: String = "",
+
+    // AI-generated metadata
     val aiCategory: String? = null,
     val aiConfidence: Double? = null,
+    val aiSummary: String? = null,
+    val aiProcessingStatus: String? = null,
+    val aiGeneratedBy: String? = null,
+    val aiProcessedAt: Timestamp? = null,
+    val aiErrorCode: String? = null,
+
+    // Original student report
     val description: String = "",
     val photoPath: String? = null,
     val location: GeoPoint? = null,
     val locationLabel: String = "",
+
+    // Moderation information
     val status: String = "unverified",
     val confirmations: Int = 0,
     val verifiedBy: String? = null,
     val verifiedAt: Timestamp? = null,
+
     @ServerTimestamp val createdAt: Timestamp? = null
 )
 
@@ -36,8 +48,29 @@ class HazardReportRepository(
 
     suspend fun submitReport(report: HazardReport): Result<Unit> {
         return try {
-            reportsCollection.add(report).await()
+            val reportData = mapOf(
+                "reporterUid" to report.reporterUid,
+                "category" to report.category,
+                "description" to report.description,
+                "photoPath" to report.photoPath,
+                "location" to report.location,
+                "locationLabel" to report.locationLabel,
+
+                "status" to "unverified",
+                "confirmations" to 0,
+                "verifiedBy" to null,
+                "verifiedAt" to null,
+
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+
+            reportsCollection.add(reportData).await()
+
             Result.success(Unit)
+
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+
         } catch (e: Exception) {
             Result.failure(e)
         }

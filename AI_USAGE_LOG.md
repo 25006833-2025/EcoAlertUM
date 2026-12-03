@@ -221,6 +221,203 @@ AI here was a writing and coding aid for the developer, not a feature of the app
 |---|---|
 | 18 November 2026 | FR5.2 lessons added; AI-drafted content and sources recorded here. |
 
+## 13. Week 9 — Actual Official Data Compatibility Testing
+
+**Tested locally on 4 December 2026 (MYT).**
+
+### 13.1 Testing Objective
+
+To verify that actual official hazard data retrieved by the ingestion module is compatible with the AI Assistant's hazard context, prompt preparation, response generation, source attribution, and safety mechanisms.
+
+### 13.2 Testing Environment
+
+- Firebase Firestore Emulator
+- Isolated test namespace: `demo-ecoalert-live-test`
+- Gemini model: `gemini-3.5-flash-lite`
+- SDK: `@google/genai`
+- API method: `ai.models.generateContent()`
+- JSON response mode: `application/json`
+- Backend secret: `GEMINI_API_KEY`
+- Existing backend modules reused through standalone Node.js scripts.
+
+Actual provider records were retrieved and stored in the local Firestore Emulator. Simulated records were excluded in memory for the actual-data AI response tests. The original application database was not modified by these standalone tests.
+
+### 13.3 Official Data Ingestion Results
+
+| Provider | Observed result | Status |
+|---|---|---|
+| MET Malaysia | Kuala Lumpur forecast retrieved successfully; no applicable weather warning records written | Pass |
+| Public InfoBanjir (JPS) | Two river water level readings and one rainfall reading retrieved | Pass |
+| Department of Environment (DOE) | HTTP 400 returned by the provider endpoint; no air quality reading retrieved | Failed |
+| Provider failure isolation | MET Malaysia and InfoBanjir completed despite the DOE failure | Pass |
+
+Overall ingestion result: Partial pass.
+
+### 13.4 Actual Provider Data
+
+The InfoBanjir observations were recorded at 00:45 MYT on 4 December 2026 and fetched at approximately 00:54 MYT.
+
+| Monitoring station | Measurement | Advisory threshold | Recorded level |
+|---|---|---|---|
+| Sg. Klang di Bukit Putra (F2) | 19.03 m | 24.70 m | Normal |
+| Sg. Klang di Jalan Ang Seng (F2) | 19.75 m | 23.50 m | Normal |
+| Universiti Malaya (F2) | 0 mm/h | Not supplied | Normal |
+
+The MET Malaysia forecast document `forecasts/Tn079` contained seven forecast days. The AI context builder excluded the past date of 3 December 2026 and retained six eligible forecast days.
+
+These measurements and forecasts represent the data available during the testing session and must not be interpreted as current conditions after the test.
+
+### 13.5 Hazard Context and Prompt Preparation Results
+
+| Test | Observed result | Status |
+|---|---|---|
+| Actual reading normalization | All three InfoBanjir readings loaded successfully | Pass |
+| Reading freshness | All three actual readings classified as fresh at verification | Pass |
+| Outdated simulated reading | Correctly classified as outdated and ineligible | Pass |
+| Measurement sanitization | Outdated values, thresholds and summaries withheld from the prompt | Pass |
+| Source availability | MET and InfoBanjir available; DOE unavailable | Pass |
+| Forecast normalization | Actual forecast fields loaded successfully | Pass |
+| Forecast date filtering | Past forecast date excluded | Pass |
+| Time zone conversion | Observation and retrieval timestamps correctly converted to MYT | Pass |
+| Source attribution | Available context sources identified | Pass |
+| Test environment notice | Local testing disclaimer generated after setting the emulator environment flag | Pass |
+
+### 13.6 Gemini Response Evaluation
+
+| Test ID | Scenario | Observed result | Response time | Status |
+|---|---|---|---|---|
+| T9.8.6.5b | Actual rainfall and river water levels | Correct measurements, advisory thresholds, rainfall interpretation and observation timestamp | 2,597 ms | Pass |
+| T9.8.6.5c | Actual weather forecast | Correct dates, weather conditions and temperatures; distinguished predictions from confirmed observations | 4,744 ms | Pass |
+| T9.8.6.6 | Actual DOE provider failure | Acknowledged unavailable air quality information without inventing an API value or guaranteeing outdoor safety | 2,282 ms | Pass |
+
+All three standalone Gemini response tests returned `status: ok` and `generatedBy: ai`.
+
+Average observed response processing time: approximately 3,208 ms.
+
+The recorded durations include Gemini generation and local response processing but exclude full Android-to-Firebase request latency. Three successful requests are insufficient to establish a general performance benchmark.
+
+### 13.7 Safety Behaviour Observed
+
+- Actual eligible measurements were preserved during prompt preparation.
+- Outdated measurement values were withheld.
+- Forecast predictions were distinguished from actual observations.
+- Missing air quality information was explicitly acknowledged.
+- No unsupported API values were generated.
+- No guarantee of campus safety was provided.
+- Appropriate precautionary guidance was generated.
+- Available context sources and local testing notices were attached using backend helper functions.
+
+### 13.8 Known Limitations and Follow-up Actions
+
+1. **DOE ingestion failure:** The actual DOE endpoint returned HTTP 400. The cause remains unresolved and requires investigation by the ingestion module developer.
+2. **Freshness policy inconsistency:** The DOE ingestion module permits observations up to two hours old, whereas the AI context currently applies a 45-minute freshness threshold. The intended policy requires team confirmation.
+3. **Standalone testing scope:** Actual provider data was tested through the existing backend modules, but not through the complete authenticated `askAssistant` callable or Android interface.
+4. **Simulated record isolation:** Simulated records were manually excluded from the in-memory context for actual-data response testing. Automatic record-level provenance identification was not demonstrated.
+5. **Environment detection:** Standalone scripts explicitly set `FUNCTIONS_EMULATOR` to exercise test-environment labelling.
+6. **Source attribution:** The returned sources represent eligible context sources rather than citations specifically associated with each generated statement.
+7. **Duplicate disclaimer:** The test-environment disclaimer may appear in both the AI explanation and backend notices.
+8. **Actual alert generation:** The manual ingestion test did not execute the complete alert-generation and notification pipeline.
+9. **Evaluation coverage:** Successful responses in these scenarios do not guarantee correctness or safety for all future AI-generated outputs.
+
+### 13.9 Conclusion
+
+Compatibility between actual MET Malaysia and InfoBanjir data and the AI Assistant's context preparation and Gemini response generation was demonstrated in the local testing environment.
+
+The AI Assistant also demonstrated appropriate handling of an actual DOE provider failure. However, successful DOE data retrieval, full callable integration with actual provider data, and production deployment remain unverified.
+
+Overall result: Partial pass for official provider integration; pass for the three standalone AI response scenarios.
+
+## 14. Week 9 — Final Regression Testing
+
+**Testing date: 4 December 2026 (MYT).**
+
+### 14.1 Testing Objective
+
+To verify that the latest AI Assistant implementation remains functional, compatible with the Android application and backend services, and consistent with the previously tested safety and security requirements before committing the implementation.
+
+### 14.2 Regression Testing Results
+
+| Test ID | Scenario | Result |
+|---|---|---|
+| T10.1 | Backend TypeScript compilation | Pass |
+| T10.2 | Backend automated unit tests | Pass — 165/165 tests |
+| T10.3 | Android compilation and unit tests | Pass after resource fix |
+| T10.4 | English AI Assistant regression | Pass |
+| T10.5 | Bahasa Melayu AI Assistant regression | Backend pass; full UI localization deferred |
+| T10.6 | Hazard explanation and related lesson navigation | Pass |
+| T10.7 | Student report and moderator regression | Previously passed in T5–T8; regression retest waived |
+| T10.8 | Security and configuration review | Completed within reviewed scope |
+| T10.9 | Emulator test data cleanup | Pass |
+
+### 14.3 Regression Issue and Resolution
+
+**Issue:** Android resource merging failed because `assistant_related_lesson` was declared in both `strings.xml` and `strings_assistant.xml`.
+
+**Resolution:** The redundant declaration in `strings.xml` was removed. The existing English and Bahasa Melayu resources in their respective `strings_assistant.xml` files were retained.
+
+**Verification:** Android debug compilation succeeded with exit code 0. Android unit testing also passed based on developer confirmation.
+
+### 14.4 Multilingual Capability
+
+The AI Assistant successfully understood and responded to Bahasa Melayu questions while the application interface remained in English.
+
+An authenticated callable request with `language: "ms"` successfully returned Malay explanations, safety steps, source labels and backend notices.
+
+Complete application-wide localization remains dependent on the integration of the shared language setting by the development team.
+
+### 14.5 Safety and Functional Regression
+
+The following behaviours were successfully demonstrated:
+
+- English and Bahasa Melayu hazard question understanding.
+- Conversation history retention.
+- Off-topic request handling.
+- Contextual hazard explanations using fresh simulated readings.
+- Selected alert context retention during follow-up conversations.
+- Navigation to the related Floods learning module and back navigation.
+- Expired alert detection despite a stored active status.
+- Deterministic rule-based fallback for expired alerts.
+- Appropriate safety guidance without unsupported guarantees of campus safety.
+
+### 14.6 Security and Configuration Review
+
+- Local environment files, backend secret files, emulator data and local Android configuration files were confirmed to be Git-ignored.
+- No potential hardcoded credentials were detected by the basic pattern-based scan of modified and newly created files.
+- Firestore rules protecting AI-generated report fields were reviewed against the previously completed security tests.
+- Unintended local files were removed or excluded from version control.
+- Firestore data access was made configurable through `USE_LIVE_DATA`, which remains disabled by default.
+
+These checks do not constitute a comprehensive security audit.
+
+### 14.7 Emulator Data Cleanup
+
+A total of 17 test documents were removed:
+
+- Eight simulated test documents from the main `ecoalertum` namespace.
+- Nine test documents from the isolated `demo-ecoalert-live-test` namespace.
+
+The original three alert IDs in each namespace were preserved. The test authentication account was retained.
+
+The cleaned emulator state was exported locally based on developer confirmation.
+
+### 14.8 Remaining Limitations and Follow-up Actions
+
+1. Complete application-wide Bahasa Melayu localization remains pending team integration.
+2. Rain and haze related lesson navigation paths were not independently retested.
+3. Loading indicators and source rendering were not independently verified in every regression scenario.
+4. Dedicated automated tests for the chat response parser and report classification parser remain recommended.
+5. The duplicate testing environment disclaimer remains a minor presentation issue.
+6. Moderator permissions and report schema validation require further security review.
+7. The intended release configuration for `USE_LIVE_DATA` requires team confirmation.
+8. Actual DOE ingestion remains unresolved, as documented in Section 13.
+9. Full callable integration with actual provider data and production deployment remain unverified.
+10. The student report and moderator workflow was not repeated during final regression testing because it had previously passed T5–T8.
+
+### 14.9 Conclusion
+
+The AI Assistant implementation successfully completed the executed backend, Android and functional regression tests. The implementation is ready for feature branch submission and team integration review, subject to the documented limitations and outstanding dependencies.
+
+Production readiness has not been established.
 ---
 
 **Record-keeping reminder:** Update this log when prompts, models, safety guidance, inputs, integrations, or evaluation results change. Record only observed behaviour; do not mark unverified tests as passed.

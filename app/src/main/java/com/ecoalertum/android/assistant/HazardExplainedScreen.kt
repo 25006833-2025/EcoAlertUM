@@ -31,11 +31,16 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import com.ecoalertum.android.home.labelRes
+import androidx.compose.ui.platform.LocalConfiguration
+import com.ecoalertum.android.core.data.model.HazardType
+import com.ecoalertum.android.learn.LearnTopic
 
 @Composable
 fun HazardExplainedScreen(
     alertId: String,
     modifier: Modifier = Modifier,
+    onAskFollowUp: (String) -> Unit = {},
+    onRelatedLesson: (String) -> Unit = {},
     viewModel: HazardExplainedViewModel = viewModel(),
     alertViewModel: AlertDetailViewModel = viewModel(
         factory = AlertDetailViewModel.Factory
@@ -43,9 +48,33 @@ fun HazardExplainedScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val alertState by alertViewModel.alert.collectAsStateWithLifecycle()
+    val configuration = LocalConfiguration.current
 
-    LaunchedEffect(alertId) {
-        viewModel.explainHazard(alertId)
+    val selectedAlert = when (val state = alertState) {
+        is DataState.Success -> state.data
+        is DataState.Error -> state.cachedData
+        DataState.Loading -> null
+    }
+
+    val relatedLessonTopic = when (selectedAlert?.hazard) {
+        HazardType.FLOOD -> LearnTopic.FLOODS.id
+        HazardType.RAIN -> LearnTopic.STORMS.id
+        HazardType.HAZE -> LearnTopic.HAZE.id
+        null -> null
+    }
+
+    val language =
+        if (configuration.locales[0].language == "ms") {
+            "ms"
+        } else {
+            "en"
+        }
+
+    LaunchedEffect(alertId, language) {
+        viewModel.explainHazard(
+            alertId = alertId,
+            language = language,
+        )
     }
 
     Column(
@@ -74,15 +103,9 @@ fun HazardExplainedScreen(
                         style = MaterialTheme.typography.titleMedium,
                     )
 
-                    val selectedAlert = when (val state = alertState) {
-                        is DataState.Success -> state.data
-                        is DataState.Error -> state.cachedData
-                        DataState.Loading -> null
-                    }
-
                     if (selectedAlert != null) {
                         Text(
-                            text = selectedAlert.title.get("en"),
+                            text = selectedAlert.title.get(language),
                             style = MaterialTheme.typography.titleLarge,
                         )
 
@@ -119,7 +142,7 @@ fun HazardExplainedScreen(
                         )
 
                         Text(
-                            text = selectedAlert.message.get("en"),
+                            text = selectedAlert.message.get(language),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     } else {
@@ -262,7 +285,10 @@ fun HazardExplainedScreen(
 
                     Button(
                         onClick = {
-                            viewModel.explainHazard(alertId)
+                            viewModel.explainHazard(
+                                alertId = alertId,
+                                language = language,
+                            )
                         },
                     ) {
                         Text(
@@ -274,6 +300,7 @@ fun HazardExplainedScreen(
         }
 
         // Fixed action buttons above existing bottom navigation
+        // Fixed action buttons above existing bottom navigation
         HorizontalDivider()
 
         Row(
@@ -283,8 +310,10 @@ fun HazardExplainedScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedButton(
-                onClick = {},
-                enabled = false,
+                onClick = {
+                    onAskFollowUp(alertId)
+                },
+                enabled = alertId.isNotBlank(),
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
@@ -293,8 +322,12 @@ fun HazardExplainedScreen(
             }
 
             OutlinedButton(
-                onClick = {},
-                enabled = false,
+                onClick = {
+                    relatedLessonTopic?.let { topic ->
+                        onRelatedLesson(topic)
+                    }
+                },
+                enabled = relatedLessonTopic != null,
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
