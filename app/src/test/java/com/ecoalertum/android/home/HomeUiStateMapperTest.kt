@@ -10,6 +10,7 @@ import com.ecoalertum.android.core.data.model.LocalizedText
 import com.ecoalertum.android.core.data.model.ReadingType
 import com.ecoalertum.android.core.data.model.Source
 import com.ecoalertum.android.core.data.repository.DataState
+import com.ecoalertum.android.core.data.repository.ErrorReason
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -256,6 +257,22 @@ class HomeUiStateMapperTest {
 
         assertEquals(CardState.Unavailable, state.flood)
         assertTrue(state.air is CardState.Ready)
+    }
+
+    @Test
+    fun notSignedInShowsTheSignInPromptInsteadOfCards() {
+        val notSignedIn = DataState.Error<List<Alert>>("Not signed in", reason = ErrorReason.NOT_SIGNED_IN)
+
+        assertEquals(HomeUiState.NotSignedIn, map(alerts = notSignedIn))
+    }
+
+    @Test
+    fun cachedReadingsShowTheOutdatedBannerWithTheirTime() {
+        val cached = DataState.Success(listOf(air(64.0)), isOutdated = true, lastUpdated = NOW - 50 * MINUTE)
+        val state = map(haze = cached) as HomeUiState.Content
+
+        assertTrue(state.isOutdated)
+        assertEquals(NOW - 50 * MINUTE, state.savedAt)
     }
 
     @Test

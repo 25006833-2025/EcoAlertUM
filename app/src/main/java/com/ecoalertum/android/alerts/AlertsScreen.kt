@@ -34,6 +34,9 @@ import com.ecoalertum.android.core.data.model.AlertStatus
 import com.ecoalertum.android.core.data.model.HazardType
 import com.ecoalertum.android.core.data.model.ReadingType
 import com.ecoalertum.android.core.data.repository.DataState
+import com.ecoalertum.android.core.data.repository.ErrorReason
+import com.ecoalertum.android.core.ui.OutdatedLabel
+import com.ecoalertum.android.core.ui.SignInPrompt
 import com.ecoalertum.android.home.LevelBadge
 import java.text.DateFormat
 import java.util.Date
@@ -43,6 +46,7 @@ import java.util.Date
 fun AlertsScreen(
     modifier: Modifier = Modifier,
     onAlertClick: (String) -> Unit = {},
+    onSignIn: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     viewModel: AlertsViewModel = viewModel(factory = AlertsViewModel.Factory),
 ) {
@@ -57,10 +61,18 @@ fun AlertsScreen(
         FilterRow(selected = selected, onSelect = viewModel::selectFilter)
         when (val s = state) {
             DataState.Loading -> CenteredText(stringResource(R.string.alerts_loading))
-            // NFR1: if loading fails but we have saved alerts, still show them.
-            is DataState.Error -> s.cachedData?.let { AlertList(it, onAlertClick, onOpenSettings) }
-                ?: CenteredText(stringResource(R.string.alerts_error))
-            is DataState.Success -> AlertList(s.data, onAlertClick, onOpenSettings)
+            is DataState.Error -> when (s.reason) {
+                ErrorReason.NOT_SIGNED_IN -> SignInPrompt(onSignIn)
+                ErrorReason.NO_DATA_OFFLINE -> CenteredText(stringResource(R.string.freshness_no_data_offline))
+                // Saved alerts normally arrive as an outdated Success; this is a fallback.
+                ErrorReason.READ_FAILED -> s.cachedData?.let { AlertList(it, onAlertClick, onOpenSettings) }
+                    ?: CenteredText(stringResource(R.string.alerts_error))
+            }
+            // NFR1: saved alerts (offline cache or a failed refresh) are shown with the outdated label.
+            is DataState.Success -> {
+                if (s.isOutdated) OutdatedLabel(s.lastUpdated, Modifier.padding(bottom = 8.dp))
+                AlertList(s.data, onAlertClick, onOpenSettings)
+            }
         }
     }
 }

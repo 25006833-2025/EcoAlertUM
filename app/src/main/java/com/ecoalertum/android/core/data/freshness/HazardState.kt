@@ -5,13 +5,19 @@ import com.ecoalertum.android.core.data.model.HazardType
 import com.ecoalertum.android.core.data.model.Source
 import com.ecoalertum.android.core.data.model.SourceStatus
 import com.ecoalertum.android.core.data.repository.DataState
+import com.ecoalertum.android.core.data.repository.ErrorReason
 
 /** Builds the [DataState] for one hazard. Shared by the fake and Firestore repositories so both follow one rule. */
 object HazardState {
 
     /**
-     * [errorMessage] non-null means the readings could not be read; [readings] is then the last saved copy.
-     * `isOutdated` is true if any reading is outdated; `lastUpdated` is the oldest one.
+     * NFR1 rules:
+     * - any readings -> [DataState.Success]. `isOutdated` is true when they came from the offline
+     *   cache ([fromCache]), the read failed ([errorMessage]), or any reading is past its source's
+     *   FreshnessPolicy limit. `lastUpdated` is the oldest reading's time.
+     * - no readings -> [DataState.Error] when the read failed or the phone is offline with nothing
+     *   saved; an empty [DataState.Success] when the server says there are none.
+     * - not signed in -> always [DataState.Error] with [ErrorReason.NOT_SIGNED_IN].
      */
     fun of(
         type: HazardType,
@@ -20,14 +26,25 @@ object HazardState {
         policy: FreshnessPolicy,
         nowMillis: Long,
         errorMessage: String? = null,
+        errorReason: ErrorReason = ErrorReason.READ_FAILED,
+        fromCache: Boolean = false,
     ): DataState<List<HazardReading>> {
         val matching = readings.filter { it.type.hazardType == type }
         val lastUpdatedTimes = matching.map { Freshness.lastUpdatedOf(it, statusOf(it.source)) }
         val lastUpdated = lastUpdatedTimes.filterNotNull().minOrNull()
 
-        errorMessage?.let { return DataState.Error(it, matching.ifEmpty { null }, lastUpdated) }
+        if (errorMessage != null && (errorReason == ErrorReason.NOT_SIGNED_IN || matching.isEmpty())) {
+            return DataState.Error(errorMessage, matching.ifEmpty { null }, lastUpdated, errorReason)
+        }
+        if (matching.isEmpty()) {
+            return if (fromCache) noDataOffline() else DataState.Success(matching, isOutdated = false, lastUpdated = null)
+        }
 
-        val isOutdated = matching.indices.any { i -> policy.isOutdated(matching[i].source, lastUpdatedTimes[i], nowMillis) }
-        return DataState.Success(matching, isOutdated, lastUpdated)
+        val pastLimit = matching.indices.any { i -> policy.isOutdated(matching[i].source, lastUpdatedTimes[i], nowMillis) }
+        return DataState.Success(matching, isOutdated = fromCache || errorMessage != null || pastLimit, lastUpdated)
     }
+
+    fun <T> notSignedIn(): DataState<T> = DataState.Error("Not signed in", reason = ErrorReason.NOT_SIGNED_IN)
+
+    fun <T> noDataOffline(): DataState<T> = DataState.Error("No saved data while offline", reason = ErrorReason.NO_DATA_OFFLINE)
 }

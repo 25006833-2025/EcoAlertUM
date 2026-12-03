@@ -11,6 +11,9 @@ sealed interface HomeUiState {
     /** Every card failed and there is no saved data to show. */
     data object Error : HomeUiState
 
+    /** Nobody is signed in, so Firestore serves no data: show "Sign in to see live data". */
+    data object NotSignedIn : HomeUiState
+
     data class Content(
         val hero: HeroUiModel,
         val weather: CardState<WeatherCard>,

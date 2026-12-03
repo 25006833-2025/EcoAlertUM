@@ -102,12 +102,12 @@ class FakeHazardRepositoryTest {
     }
 
     @Test
-    fun errorKeepsCachedReadings() = runTest {
-        repository.simulateError("Permission denied")
+    fun failedReadKeepsSavedReadingsAsOutdated() = runTest {
+        repository.simulateError("Unavailable")
 
-        val error = currentState(HazardType.FLOOD) as DataState.Error
-        assertEquals("Permission denied", error.message)
-        assertEquals(2, error.cachedData!!.size)
+        val success = currentState(HazardType.FLOOD) as DataState.Success
+        assertTrue(success.isOutdated)
+        assertEquals(2, success.data.size)
     }
 
     @Test

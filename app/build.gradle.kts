@@ -17,11 +17,15 @@ if (localPropertiesFile.exists()) {
     }
 }
 
+// Live Firestore data is on by default (debug and release).
+// Put USE_LIVE_DATA=false in local.properties to use bundled mock data.
+val useLiveData = localProperties
+    .getProperty("USE_LIVE_DATA", "true")
+    .equals("true", ignoreCase = true)
+
+// Local Mock AI toggle, disabled by default.
 val useMockAi = localProperties
     .getProperty("USE_MOCK_AI", "false")
-    .equals("true", ignoreCase = true)
-val useLiveData = localProperties
-    .getProperty("USE_LIVE_DATA", "false")
     .equals("true", ignoreCase = true)
 android {
     namespace = "com.ecoalertum.android"
@@ -37,7 +41,7 @@ android {
         // Diambil secara automatik dari local.properties untuk Google Maps
         manifestPlaceholders["MAPS_API_KEY"] = localProperties.getProperty("MAPS_API_KEY", "")
 
-        // Configurable Firestore data toggle, disabled by default.
+        // Live Firestore data (needs a signed-in UM user).
         buildConfigField("boolean", "USE_LIVE_DATA", useLiveData.toString())
 
         // Local Mock AI toggle, disabled by default.

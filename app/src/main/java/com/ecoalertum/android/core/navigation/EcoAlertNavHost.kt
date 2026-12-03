@@ -93,11 +93,13 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
                 onExplain = { alertId ->
                     navController.navigate(Routes.hazardExplained(alertId))
                 },
+                onSignIn = navController::navigateToLogin,
             )
         }
         composable(Routes.ALERTS) {
             AlertsScreen(
                 onAlertClick = { id -> navController.navigate(Routes.alertDetail(id)) },
+                onSignIn = navController::navigateToLogin,
                 onOpenSettings = { navController.navigate(Routes.ALERT_PREFERENCES) { launchSingleTop = true } },
             )
         }
@@ -129,6 +131,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
             AlertHistoryScreen(
                 onAlertClick = { id -> navController.navigate(Routes.alertDetail(id)) },
                 onOpenSettings = { navController.navigate(Routes.ALERT_PREFERENCES) { launchSingleTop = true } },
+                onSignIn = navController::navigateToLogin,
             )
         }
         composable(Routes.ALERT_PREFERENCES) { AlertPreferencesScreen() }
@@ -178,6 +181,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
                 onExplainWithAI = { alertId ->
                     navController.navigate(Routes.hazardExplained(alertId))
                 },
+                onSignIn = navController::navigateToLogin,
             )
         }
 
@@ -217,5 +221,16 @@ private fun NavHostController.navigateToTab(route: String) {
         popUpTo(Routes.HOME) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+/**
+ * NFR1 "Sign in to see live data": opens login and clears the back stack, the same way EcoAlertApp
+ * handles a logout. After login, EcoAlertApp returns to the main screens.
+ */
+private fun NavHostController.navigateToLogin() {
+    navigate(Routes.LOGIN) {
+        popUpTo(graph.id) { inclusive = true }
+        launchSingleTop = true
     }
 }

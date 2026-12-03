@@ -40,6 +40,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ecoalertum.android.R
 import com.ecoalertum.android.core.data.model.Level
+import com.ecoalertum.android.core.ui.SignInPrompt
+import com.ecoalertum.android.core.ui.outdatedText
 import java.util.Date
 import java.util.Locale
 
@@ -49,6 +51,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onWhatToDo: () -> Unit = {},
     onExplain: (String) -> Unit = {},
+    onSignIn: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -57,6 +60,7 @@ fun HomeScreen(
         onRetry = viewModel::retry,
         onWhatToDo = onWhatToDo,
         onExplain = onExplain,
+        onSignIn = onSignIn,
         modifier = modifier,
     )
 }
@@ -68,8 +72,10 @@ fun HomeContent(
     onWhatToDo: () -> Unit,
     onExplain: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onSignIn: () -> Unit = {},
 ) {
     when (state) {
+        HomeUiState.NotSignedIn -> SignInPrompt(onSignIn, modifier)
         HomeUiState.Loading -> CenteredMessage(modifier) {
             CircularProgressIndicator()
             Spacer(Modifier.height(16.dp))
@@ -107,7 +113,7 @@ private fun Dashboard(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.isOutdated) {
-            OutdatedBanner(savedAt = state.savedAt?.let(formatTime), onRetry = onRetry)
+            OutdatedBanner(savedAt = state.savedAt, onRetry = onRetry)
         }
         HeroCard(state.hero, untilText = state.hero.untilMillis?.let(formatTime), onWhatToDo = onWhatToDo)
 
@@ -182,7 +188,7 @@ private fun HeroCard(hero: HeroUiModel, untilText: String?, onWhatToDo: () -> Un
 
 /** Dashed banner shown while any card shows saved data (NFR1). */
 @Composable
-private fun OutdatedBanner(savedAt: String?, onRetry: () -> Unit) {
+private fun OutdatedBanner(savedAt: Long?, onRetry: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -193,8 +199,7 @@ private fun OutdatedBanner(savedAt: String?, onRetry: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Text(stringResource(R.string.home_banner_title), style = MaterialTheme.typography.titleSmall)
             Text(
-                text = savedAt?.let { stringResource(R.string.home_banner_body, it) }
-                    ?: stringResource(R.string.home_banner_body_no_time),
+                text = outdatedText(savedAt), // same wording as the Alerts screens (NFR1)
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

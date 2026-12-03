@@ -12,8 +12,8 @@ object Freshness {
 
     /**
      * When the app last knew [reading] was current: the later of the reading's `fetchedAt` and its
-     * source's `lastSuccessAt`. The backend only rewrites a reading when its value changes, so an
-     * unchanged river level keeps an old `fetchedAt` even though the source was checked just now.
+     * source's `lastSuccessAt`. The backend now refreshes `fetchedAt` on every successful fetch
+     * ("last confirmed by the source"); `lastSuccessAt` still covers readings saved before that change.
      * Returns null when neither time is known.
      */
     fun lastUpdatedOf(reading: HazardReading, status: SourceStatus?): Long? =

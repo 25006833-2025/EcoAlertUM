@@ -9,7 +9,6 @@
 
     <!-- Top bar -->
     <string name="home_chip_updated">Updated %1$s</string>
-    <string name="home_chip_offline">Offline</string>
 
     <!-- Hero card -->
     <string name="home_hero_label">RIGHT NOW · %1$s</string>
@@ -26,11 +25,10 @@
     <string name="home_source_infobanjir" translatable="false">Public InfoBanjir</string>
     <string name="home_source_doe" translatable="false">DOE APIMS</string>
     <string name="home_card_updated">%1$s · Updated %2$s</string>
-    <string name="home_card_saved">%1$s · Saved %2$s</string>
+    <string name="home_card_saved">%1$s · Last updated %2$s</string>
     <string name="home_card_source_only">%1$s</string>
     <string name="home_card_loading">Loading…</string>
     <string name="home_card_unavailable">No data available</string>
-    <string name="home_outdated_badge">OUTDATED</string>
     <string name="home_weather_no_warning">No MET warning in effect</string>
     <string name="home_flood_value">%1$s m</string>
     <string name="home_air_value">API %1$d</string>
@@ -44,8 +42,6 @@
 
     <!-- Outdated banner (NFR1) -->
     <string name="home_banner_title">Showing last saved data</string>
-    <string name="home_banner_body">Can\'t reach official sources · saved %1$s</string>
-    <string name="home_banner_body_no_time">Can\'t reach official sources</string>
     <string name="home_retry">Retry</string>
 
     <!-- Whole-screen states -->
