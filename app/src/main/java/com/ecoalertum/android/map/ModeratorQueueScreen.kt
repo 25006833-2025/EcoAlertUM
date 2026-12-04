@@ -63,6 +63,8 @@ import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import androidx.annotation.StringRes
+import com.ecoalertum.android.R
 
 // Design System Tokens
 private val PrimaryTeal = Color(0xFF0F4C47)
@@ -82,14 +84,14 @@ private enum class QueueFilter(val label: String) {
 }
 
 private enum class HazardCategoryFilter(
-    val label: String,
+    @param:StringRes val labelRes: Int,
     val categoryKey: String?
 ) {
-    ALL("All", null),
-    FLOOD("Flood", "flooded_walkway"),
-    TREE("Tree", "fallen_tree"),
-    DRAIN("Drain", "blocked_drain"),
-    OTHER("Other", "custom")
+    ALL(R.string.moderator_filter_all, null),
+    FLOOD(R.string.moderator_filter_flood, "flooded_walkway"),
+    TREE(R.string.moderator_filter_tree, "fallen_tree"),
+    DRAIN(R.string.moderator_filter_drain, "blocked_drain"),
+    OTHER(R.string.moderator_filter_other, "custom")
 }
 
 /** A Resolve or Reject action waiting for the moderator to confirm. */
@@ -283,7 +285,7 @@ fun ModeratorQueueScreen(
                         },
 
                         label = {
-                            Text(filter.label)
+                            Text(stringResource(filter.labelRes))
                         },
 
                         shape = RoundedCornerShape(14.dp),

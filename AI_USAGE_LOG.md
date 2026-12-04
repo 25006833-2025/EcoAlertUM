@@ -5,28 +5,32 @@
 - **Project:** EcoAlert UM
 - **Module:** Module 4 — AI Assistant
 - **Developer:** Anne
-- **Current stage:** Week 4 backend integration and local emulator testing; live AI generation not yet verified end-to-end
+- **Current stage:** Week 9 implementation completed, regression testing and post-merge integration testing completed; pending pull request approval and production validation.
 - **Purpose:** Record AI-assisted development, prompt testing, evaluation, limitations, and planned improvements.
-- **Important limitation:** Hazard inputs used in testing are simulated. The project has not been verified against live weather, flood, or air-quality feeds.
+- **Important limitation:** Testing was primarily conducted using simulated hazard data in the local Firebase emulator environment. Partial compatibility testing with actual MET Malaysia and InfoBanjir data was completed. DOE data retrieval remains unresolved, and production-level validation has not been performed.
 
 ## 2. AI Tool and Model
 
 - **Provider:** Google Gemini API
-- **Model configured:** `gemini-3.8-flash`
-- **API interface:** Gemini Interactions API
+- **Current model configured:** `gemini-3.5-flash-lite`
+- **Current API interface:** Gemini Generate Content API
 - **Week 3 proof-of-concept SDK:** Python `google-genai`, tested through `test_gemini.py` on 24 October 2026
-- **Week 4 backend SDK:** JavaScript/TypeScript `@google/genai`, called from Firebase Cloud Functions
-- **Backend endpoint:** Firebase callable function `askAssistant`
+- **Backend SDK:** JavaScript/TypeScript `@google/genai`, called from Firebase Cloud Functions
+- **Backend callable function:** `askAssistant`
+- **Backend Firestore trigger:** `onReportCreated`
+- **Frontend integration:** Native Android application using Kotlin and Jetpack Compose
 
-The model and API configuration reflect the project's test setup. Model availability and quota depend on the Google AI project.
+The model and API configuration evolved throughout development. Earlier model configurations and API experiments are retained in the historical sections of this document. Model availability and quota depend on the Google AI project.
 
 ## 3. Project Requirements Covered
 
 | Requirement | Description | Test coverage |
 |---|---|---|
-| FR4.1 — Hazard explanation | Explain hazards and precautions in plain language | Week 3 Tests 1–2; Week 4 callable `explain` path tested for fallback |
-| FR4.2 — Safe responses | Handle follow-up questions safely and redirect unsupported requests | Week 3 Tests 3, 4, 6, 7; full Android chat flow not yet verified |
-| FR4.3 — Report categorisation and summary | Categorise and summarise student reports without inventing details | Week 3 Test 5; full backend report flow not yet verified |
+| FR4.1 — Hazard explanation | Explain hazards and precautions using available hazard context, with data freshness validation and safety limitations | Hazard explanation, missing and outdated data, expired alerts, source availability, fallback responses and related lesson navigation tested |
+| FR4.2 — AI Assistant chatbot | Support general and contextual hazard conversations, conversation history and safe responses | General chatbot, contextual follow-up questions, conversation history, off-topic handling and English/Malay AI responses tested |
+| FR4.3 — Report categorisation and summary | Automatically categorise and summarise student hazard reports without inventing details | Report classification, summary generation, fallback handling, moderator workflows and Firestore security rules tested |
+
+Detailed implementation records, regression testing results, official data compatibility findings and post-merge verification are documented in the subsequent sections.
 
 ## 4. Week 3 Proof-of-Concept Setup
 
