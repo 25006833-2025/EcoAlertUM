@@ -41,7 +41,10 @@ class HazardExplainedViewModel @JvmOverloads constructor(
     val uiState: StateFlow<HazardExplanationUiState> =
         _uiState.asStateFlow()
 
-    fun explainHazard(alertId: String) {
+    fun explainHazard(
+        alertId: String,
+        language: String = "en",
+    ) {
         if (alertId.isBlank()) {
             _uiState.value = HazardExplanationUiState.Error(
                 getApplication<Application>().getString(R.string.assistant_error_no_alert)
@@ -60,12 +63,12 @@ class HazardExplainedViewModel @JvmOverloads constructor(
                 val response = if (BuildConfig.DEBUG && BuildConfig.USE_MOCK_AI) {
                     mockRepository.explainHazard(
                         alertId = alertId,
-                        language = "en"
+                        language = language
                     )
                 } else {
                     repository.explainHazard(
                         alertId = alertId,
-                        language = "en"
+                        language = language
                     )
                 }
 

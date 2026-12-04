@@ -34,6 +34,7 @@ import com.ecoalertum.android.map.SubmitReportScreen
 import com.ecoalertum.android.settings.AboutScreen
 import com.ecoalertum.android.settings.EmergencyContactsScreen
 import com.ecoalertum.android.assistant.HazardExplainedScreen
+import android.net.Uri
 
 /**
  * The app's navigation graph.
@@ -104,6 +105,15 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
         }
         composable(Routes.MAP) { MapScreen() }
         composable(Routes.ASSISTANT) { AssistantScreen() }
+        composable("assistant_follow_up/{alertId}") { backStackEntry ->
+            val alertId = backStackEntry.arguments
+                ?.getString("alertId")
+                .orEmpty()
+
+            AssistantScreen(
+                alertId = alertId,
+            )
+        }
         composable(Routes.LEARN) {
             LearnScreen(
                 onStartQuiz = { quizId, phase -> navController.navigate(Routes.quiz(quizId, phase.value)) },
@@ -188,6 +198,18 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
 
             HazardExplainedScreen(
                 alertId = alertId,
+                onAskFollowUp = { selectedAlertId ->
+                    navController.navigate(
+                        "assistant_follow_up/${Uri.encode(selectedAlertId)}"
+                    )
+                },
+                onRelatedLesson = { topic ->
+                    navController.navigate(
+                        Routes.lesson(topic)
+                    ) {
+                        launchSingleTop = true
+                    }
+                },
             )
         }
     }

@@ -7,7 +7,57 @@ import kotlinx.coroutines.delay
  * Does not call Firebase or Gemini.
  */
 class MockAssistantRepository {
+    suspend fun chat(
+        message: String,
+        language: String = "en",
+        alertId: String? = null,
+    ): AssistantResponse {
+        require(message.isNotBlank())
 
+        delay(800)
+
+        val isMalay = language == "ms"
+
+        if (!alertId.isNullOrBlank()) {
+            return explainHazard(alertId, language)
+        }
+
+        return AssistantResponse(
+            status = "ok",
+
+            explanation = if (isMalay) {
+                "SIMULASI: Ini ialah respons ujian pembantu " +
+                        "EcoAlert UM. Keadaan sebenar kampus " +
+                        "tidak dapat disahkan."
+            } else {
+                "SIMULATED: This is an EcoAlert UM assistant " +
+                        "test response. Actual campus conditions " +
+                        "cannot be confirmed."
+            },
+
+            steps = if (isMalay) {
+                listOf(
+                    "Semak pengumuman rasmi universiti.",
+                    "Elakkan kawasan berbahaya.",
+                )
+            } else {
+                listOf(
+                    "Check official university announcements.",
+                    "Avoid hazardous areas.",
+                )
+            },
+
+            sources = listOf(
+                if (isMalay) {
+                    "Data ujian simulasi EcoAlert UM"
+                } else {
+                    "Simulated EcoAlert UM test data"
+                }
+            ),
+
+            generatedBy = "mock",
+        )
+    }
     suspend fun explainHazard(
         alertId: String,
         language: String = "en",
@@ -15,6 +65,57 @@ class MockAssistantRepository {
         require(alertId.isNotBlank()) {
             "An alert ID is required."
         }
+    suspend fun chat(
+        message: String,
+        language: String = "en",
+        alertId: String? = null,
+    ): AssistantResponse {
+        require(message.isNotBlank())
+
+        delay(800)
+
+        val isMalay = language == "ms"
+
+        if (!alertId.isNullOrBlank()) {
+            return explainHazard(alertId, language)
+        }
+
+        return AssistantResponse(
+            status = "ok",
+
+            explanation = if (isMalay) {
+                "SIMULASI: Ini ialah respons ujian " +
+                        "pembantu EcoAlert UM. Keadaan sebenar " +
+                        "kampus tidak dapat disahkan."
+            } else {
+                "SIMULATED: This is an EcoAlert UM " +
+                        "assistant test response. Actual campus " +
+                        "conditions cannot be confirmed."
+            },
+
+            steps = if (isMalay) {
+                listOf(
+                    "Semak pengumuman rasmi universiti.",
+                    "Elakkan kawasan berbahaya.",
+                )
+            } else {
+                listOf(
+                    "Check official university announcements.",
+                    "Avoid hazardous areas.",
+                )
+            },
+
+            sources = listOf(
+                if (isMalay) {
+                    "Data ujian simulasi EcoAlert UM"
+                } else {
+                    "Simulated EcoAlert UM test data"
+                }
+            ),
+
+            generatedBy = "mock",
+        )
+    }
 
         // Simulate a short loading delay.
         delay(800)

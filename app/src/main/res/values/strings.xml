@@ -29,4 +29,11 @@
     <string name="menu_about">About &amp; data sources</string>
     <string name="menu_moderator_queue">Moderator queue</string>
     <string name="menu_log_out">Log out</string>
+
+    <!-- Moderator category filters -->
+    <string name="moderator_filter_all">All</string>
+    <string name="moderator_filter_flood">Flood</string>
+    <string name="moderator_filter_tree">Tree</string>
+    <string name="moderator_filter_drain">Drain</string>
+    <string name="moderator_filter_other">Other</string>
 </resources>

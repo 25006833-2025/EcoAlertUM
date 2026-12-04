@@ -1,16 +1,34 @@
+import { onDocumentCreated } from
+  "firebase-functions/v2/firestore";
 
-import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import {
+  FieldValue,
+  getFirestore,
+} from "firebase-admin/firestore";
 
 import {
   geminiApiKey,
   generateGeminiText,
 } from "../assistant/gemini";
 
+import {
+  parseReportClassification,
+} from "./reportClassification";
+
+import {
+  buildReportClassificationPrompt,
+} from "./reportPrompt";
+
+import {
+  createReportFallback,
+} from "./reportFallback";
+
 export const onReportCreated = onDocumentCreated(
   {
     document: "reports/{reportId}",
     secrets: [geminiApiKey],
   },
+
   async (event) => {
     const snapshot = event.data;
 
@@ -20,100 +38,124 @@ export const onReportCreated = onDocumentCreated(
 
     const report = snapshot.data();
     const reportId = event.params.reportId;
+    const db = getFirestore();
 
-    const description = report.description;
-    const location = report.location ?? "Unknown location";
+    // Avoid unnecessary processing of completed reports.
+    const latestSnapshot = await snapshot.ref.get();
 
-    if (
-      typeof description !== "string" ||
-      description.trim().length === 0
-    ) {
-      await snapshot.ref.update({
-        processingStatus: "failed",
-        classificationError: "Missing report description.",
-      });
+    if (!latestSnapshot.exists) {
       return;
     }
 
-    const prompt = `
-You are EcoAlert UM, a campus hazard report classifier.
+    const latestReport = latestSnapshot.data();
 
-Classify the following student-submitted hazard report.
+    if (
+      latestReport?.aiProcessingStatus === "completed" ||
+      latestReport?.aiProcessingStatus === "fallback"
+    ) {
+      return;
+    }
 
-Report description: ${description}
-Reported location: ${location}
+    const description = report.description;
 
-Rules:
-- Do not assume the report is true or verified.
-- Do not invent details that are not provided.
-- If the information is insufficient, use "Unknown".
-- Severity must be one of: low, moderate, high, unknown.
-- Classification should be a short hazard category.
-- Summary should briefly describe what the student reported.
-- Return valid JSON only, without Markdown.
+    let result: Record<string, unknown>;
 
-Required JSON format:
-{
-  "classification": "Water Accumulation",
-  "severity": "unknown",
-  "summary": "A student reported water accumulation near a walkway."
-}
-`;
-
-    try {
-      const result = await generateGeminiText(prompt);
-
-      const cleanedResult = result
-        .replace(/^```json\s*/i, "")
-        .replace(/^```\s*/i, "")
-        .replace(/\s*```$/, "")
-        .trim();
-
-      const parsed = JSON.parse(cleanedResult);
-
-      const validSeverities = [
-        "low",
-        "moderate",
-        "high",
-        "unknown",
-      ];
-
-      const classification =
-        typeof parsed.classification === "string"
-          ? parsed.classification
-          : "Unknown";
-
-      const severity = validSeverities.includes(parsed.severity)
-        ? parsed.severity
-        : "unknown";
-
-      const summary =
-        typeof parsed.summary === "string"
-          ? parsed.summary
-          : "Unable to generate report summary.";
-
-      await snapshot.ref.update({
-        classification,
-        severity,
-        summary,
-        processingStatus: "completed",
-        verificationStatus: "unverified",
-        processedAt: new Date(),
-      });
-
-      console.log(`Report ${reportId} classified successfully.`);
-    } catch (error) {
-      console.error(
-        `Failed to classify report ${reportId}:`,
-        error
+    if (
+      typeof description !== "string" ||
+      description.trim().length === 0 ||
+      description.length > 3000
+    ) {
+      const fallback = createReportFallback(
+        report.category
       );
 
-      await snapshot.ref.update({
-        classification: "Unknown",
-        severity: "unknown",
-        processingStatus: "failed",
-        verificationStatus: "unverified",
-      });
+      result = {
+        aiCategory: fallback.category,
+        aiConfidence: fallback.confidence,
+        aiSummary: fallback.summary,
+        aiProcessingStatus: "fallback",
+        aiGeneratedBy: "rules",
+        aiErrorCode: "invalid_description",
+      };
+
+    } else {
+      try {
+        const prompt =
+          buildReportClassificationPrompt(
+            description.trim()
+          );
+
+        const responseText =
+          await generateGeminiText(prompt, true);
+
+        const classification =
+          parseReportClassification(responseText);
+
+        result = {
+          aiCategory: classification.category,
+          aiConfidence: classification.confidence,
+          aiSummary: classification.summary,
+          aiProcessingStatus: "completed",
+          aiGeneratedBy: "ai",
+          aiErrorCode: null,
+        };
+
+      } catch {
+        console.error(
+          `AI classification failed for report ${reportId}.`
+        );
+
+        const fallback = createReportFallback(
+          report.category
+        );
+
+        result = {
+          aiCategory: fallback.category,
+          aiConfidence: fallback.confidence,
+          aiSummary: fallback.summary,
+          aiProcessingStatus: "fallback",
+          aiGeneratedBy: "rules",
+          aiErrorCode: "classification_unavailable",
+        };
+      }
     }
+
+    // Write only AI-generated metadata.
+    // Preserve all moderator decisions and report fields.
+    await db.runTransaction(async (transaction) => {
+      const currentSnapshot =
+        await transaction.get(snapshot.ref);
+
+      if (!currentSnapshot.exists) {
+        return;
+      }
+
+      const currentReport = currentSnapshot.data();
+
+      if (
+        currentReport?.aiProcessingStatus === "completed" ||
+        currentReport?.aiProcessingStatus === "fallback"
+      ) {
+        return;
+      }
+
+      // Do not attach outdated AI results if the
+      // original report has changed during processing.
+      if (
+        currentReport?.description !== report.description ||
+        currentReport?.category !== report.category
+      ) {
+        return;
+      }
+
+      transaction.update(snapshot.ref, {
+        ...result,
+        aiProcessedAt: FieldValue.serverTimestamp(),
+      });
+    });
+
+    console.log(
+      `AI processing finished for report ${reportId}.`
+    );
   }
 );
