@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Moderator category filters -->
+    <string name="moderator_filter_all">Semua</string>
+    <string name="moderator_filter_flood">Banjir</string>
+    <string name="moderator_filter_tree">Pokok</string>
+    <string name="moderator_filter_drain">Longkang</string>
+    <string name="moderator_filter_other">Lain-lain</string>
+</resources>

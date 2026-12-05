@@ -27,14 +27,62 @@ service cloud.firestore {
     }
 
     match /reports/{reportId} {
-      allow read: if isUM();
-      allow create: if isUM()
-                    && request.resource.data.reporterUid == request.auth.uid
-                    && request.resource.data.status == 'unverified'
-                    && request.resource.data.get('verifiedBy', null) == null
-                    && request.resource.data.get('confirmations', 0) == 0;
-      allow update, delete: if isModerator();
+
+    function aiFields() {
+      return [
+        'aiCategory',
+        'aiConfidence',
+        'aiSummary',
+        'aiProcessingStatus',
+        'aiGeneratedBy',
+        'aiProcessedAt',
+        'aiErrorCode',
+        'classification',
+        'classificationError',
+        'severity',
+        'summary',
+        'processingStatus',
+        'verificationStatus',
+        'processedAt'
+      ];
     }
+
+    function noClientAiValues() {
+      return request.resource.data.get('aiCategory', null) == null
+        && request.resource.data.get('aiConfidence', null) == null
+        && !request.resource.data.keys().hasAny([
+          'aiSummary',
+          'aiProcessingStatus',
+          'aiGeneratedBy',
+          'aiProcessedAt',
+          'aiErrorCode',
+          'classification',
+          'classificationError',
+          'severity',
+          'summary',
+          'processingStatus',
+          'verificationStatus',
+          'processedAt'
+        ]);
+    }
+
+    allow read: if isUM();
+
+    allow create: if isUM()
+      && request.resource.data.reporterUid == request.auth.uid
+      && request.resource.data.status == 'unverified'
+      && request.resource.data.get('verifiedBy', null) == null
+      && request.resource.data.get('confirmations', 0) == 0
+      && noClientAiValues();
+
+    allow update: if isModerator()
+      && !request.resource.data
+          .diff(resource.data)
+          .affectedKeys()
+          .hasAny(aiFields());
+
+    allow delete: if isModerator();
+  }
 
     match /quizAttempts/{id} {
       allow create: if isUM() && request.resource.data.uid == request.auth.uid;

@@ -63,6 +63,8 @@ import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import androidx.annotation.StringRes
+import com.ecoalertum.android.R
 
 // Design System Tokens
 private val PrimaryTeal = Color(0xFF0F4C47)
@@ -79,6 +81,17 @@ private enum class QueueFilter(val label: String) {
     PENDING("Pending"),
     VERIFIED("Verified"),
     ALL("All Reports")
+}
+
+private enum class HazardCategoryFilter(
+    @param:StringRes val labelRes: Int,
+    val categoryKey: String?
+) {
+    ALL(R.string.moderator_filter_all, null),
+    FLOOD(R.string.moderator_filter_flood, "flooded_walkway"),
+    TREE(R.string.moderator_filter_tree, "fallen_tree"),
+    DRAIN(R.string.moderator_filter_drain, "blocked_drain"),
+    OTHER(R.string.moderator_filter_other, "custom")
 }
 
 /** A Resolve or Reject action waiting for the moderator to confirm. */
@@ -99,6 +112,9 @@ fun ModeratorQueueScreen(
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var selectedFilter by remember { mutableStateOf(QueueFilter.PENDING) }
+    var selectedCategory by remember {
+        mutableStateOf(HazardCategoryFilter.ALL)
+    }
     var updatingReportId by remember { mutableStateOf<String?>(null) }
     var pendingAction by remember { mutableStateOf<PendingAction?>(null) }
 
@@ -120,16 +136,52 @@ fun ModeratorQueueScreen(
         onDispose { registration.remove() }
     }
 
-    val filteredReports = remember(reports, selectedFilter) {
-        when (selectedFilter) {
+    val filteredReports = remember(
+        reports,
+        selectedFilter,
+        selectedCategory
+    ) {
+        val statusFiltered = when (selectedFilter) {
             QueueFilter.PENDING -> reports.filter {
                 it.status.equals("unverified", ignoreCase = true) ||
                         it.status.equals("pending", ignoreCase = true)
             }
+
             QueueFilter.VERIFIED -> reports.filter {
                 it.status.equals("verified", ignoreCase = true)
             }
+
             QueueFilter.ALL -> reports
+        }
+
+        if (selectedCategory == HazardCategoryFilter.ALL) {
+            statusFiltered
+        } else {
+            statusFiltered.filter { report ->
+
+                val effectiveCategory =
+                    if (
+                        report.aiProcessingStatus == "completed" &&
+                        report.aiGeneratedBy == "ai"
+                    ) {
+                        report.aiCategory ?: report.category
+                    } else {
+                        report.category
+                    }
+
+                when (selectedCategory) {
+                    HazardCategoryFilter.OTHER ->
+                        effectiveCategory !in listOf(
+                            "flooded_walkway",
+                            "fallen_tree",
+                            "blocked_drain"
+                        )
+
+                    else ->
+                        effectiveCategory ==
+                                selectedCategory.categoryKey
+                }
+            }
         }
     }
 
@@ -217,6 +269,37 @@ fun ModeratorQueueScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(4.dp))
+
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(HazardCategoryFilter.entries) { filter ->
+
+                    FilterChip(
+                        selected = selectedCategory == filter,
+
+                        onClick = {
+                            selectedCategory = filter
+                        },
+
+                        label = {
+                            Text(stringResource(filter.labelRes))
+                        },
+
+                        shape = RoundedCornerShape(14.dp),
+
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = PrimaryTeal,
+                            selectedLabelColor = Color.White,
+                            containerColor = TealTint,
+                            labelColor = PrimaryTeal
+                        )
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(12.dp))
 
             when {
@@ -237,7 +320,7 @@ fun ModeratorQueueScreen(
                 filteredReports.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = "No ${selectedFilter.label.lowercase()} reports right now.",
+                            text = "No reports match the selected filters.",
                             color = MutedText,
                             style = MaterialTheme.typography.bodyLarge
                         )
@@ -355,18 +438,6 @@ private fun ModeratorReportCard(
                 }
             }
 
-            // AI Suggestion Pill (if Module 4 categorized it)
-            if (!report.aiCategory.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                val confPercent = report.aiConfidence?.let { " (${(it * 100).toInt()}%)" }.orEmpty()
-                Text(
-                    text = "AI Suggested: ${report.aiCategory}$confPercent",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = PrimaryTeal,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
             Spacer(modifier = Modifier.height(8.dp))
 
             // Location & Timestamp
@@ -385,15 +456,29 @@ private fun ModeratorReportCard(
                 )
             }
 
-            // Description
+            // Original student description
             if (report.description.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "Original report",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MutedText
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
                 Text(
                     text = report.description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = InkDark
                 )
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            ReportAiSummary(report = report)
 
             // Evidence photo (loaded from Firebase Storage)
             report.photoPath?.takeIf { it.isNotBlank() }?.let { path ->
@@ -508,6 +593,160 @@ private fun ReportEvidencePhoto(path: String) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+        }
+    }
+}
+
+@Composable
+private fun ReportAiSummary(
+    report: HazardReport,
+    modifier: Modifier = Modifier
+) {
+    val processingStatus = report.aiProcessingStatus
+
+    val isCompleted =
+        processingStatus == "completed" &&
+                report.aiGeneratedBy == "ai" &&
+                !report.aiSummary.isNullOrBlank()
+
+    val isFallback =
+        processingStatus == "fallback" ||
+                report.aiGeneratedBy == "rules"
+
+    val aiCategoryLabel = ReportCategory.entries
+        .firstOrNull {
+            it.key == report.aiCategory && !it.isCustom
+        }
+        ?.labelRes
+        ?.let { stringResource(it) }
+        ?: when (report.aiCategory) {
+            "custom" -> "Other Hazard"
+            null -> "Unknown"
+            else -> report.aiCategory
+        }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+
+        shape = RoundedCornerShape(12.dp),
+
+        color = if (isCompleted) {
+            TealTint
+        } else {
+            ScreenBg
+        },
+
+        border = BorderStroke(
+            1.dp,
+            if (isCompleted) {
+                PrimaryTeal.copy(alpha = 0.25f)
+            } else {
+                BorderLine
+            }
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            when {
+                isCompleted -> {
+                    Text(
+                        text = "AI-generated summary",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = PrimaryTeal
+                    )
+
+                    Text(
+                        text = report.aiSummary.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = InkDark
+                    )
+
+                    Text(
+                        text = "Suggested category: $aiCategoryLabel",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryTeal
+                    )
+
+                    report.aiConfidence
+                        ?.takeIf {
+                            it.isFinite() && it in 0.0..1.0
+                        }
+                        ?.let { confidence ->
+                            Text(
+                                text = "AI-estimated category confidence: " +
+                                        "${(confidence * 100).toInt()}%",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MutedText
+                            )
+                        }
+
+                    Text(
+                        text = "AI suggestion only. " +
+                                "Review the original report and evidence " +
+                                "before making a moderation decision.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MutedText
+                    )
+                }
+
+                isFallback -> {
+                    Text(
+                        text = "Manual review required",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = InkDark
+                    )
+
+                    Text(
+                        text = report.aiSummary
+                            ?.takeIf { it.isNotBlank() }
+                            ?: "AI classification is unavailable. " +
+                            "Please review the original report manually.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MutedText
+                    )
+                }
+
+                processingStatus == "processing" -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = PrimaryTeal
+                        )
+
+                        Text(
+                            text = "AI processing in progress...",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MutedText
+                        )
+                    }
+                }
+
+                else -> {
+                    Text(
+                        text = "AI summary not available",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MutedText
+                    )
+
+                    Text(
+                        text = "AI processing may be pending, or this " +
+                                "report may not have been processed. " +
+                                "Manual review is available.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MutedText
+                    )
+                }
+            }
         }
     }
 }

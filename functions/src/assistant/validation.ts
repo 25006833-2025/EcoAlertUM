@@ -25,10 +25,16 @@ export function validateAssistantRequest(
     throw new Error("Unsupported language.");
   }
 
-  if (request.mode === "explain") {
+  if (
+    request.mode === "explain" ||
+    request.alertId !== undefined
+  ) {
     if (
       typeof request.alertId !== "string" ||
-      request.alertId.trim().length === 0
+      request.alertId.trim().length === 0 ||
+      request.alertId.length > 1500 ||
+      request.alertId.includes("/") ||
+      [".", ".."].includes(request.alertId.trim())
     ) {
       throw new Error("A valid alert ID is required.");
     }
@@ -71,8 +77,8 @@ export function validateAssistantRequest(
   return {
     mode: request.mode,
     language: request.language,
-    alertId: request.mode === "explain"
-      ? (request.alertId as string).trim()
+    alertId: typeof request.alertId === "string"
+      ? request.alertId.trim()
       : undefined,
     message: request.mode === "chat"
       ? (request.message as string).trim()
