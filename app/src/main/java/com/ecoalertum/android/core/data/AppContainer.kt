@@ -19,6 +19,8 @@ import com.ecoalertum.android.learn.lesson.LessonProgressStore
 import com.ecoalertum.android.learn.lesson.LessonRepository
 import com.ecoalertum.android.learn.lesson.SharedPrefsLessonProgressStore
 import com.ecoalertum.android.learn.progress.FirestoreBadgeSync
+import com.ecoalertum.android.learn.progress.FirestoreLearnProgressRemote
+import com.ecoalertum.android.learn.progress.LearnAccountSync
 import com.ecoalertum.android.learn.progress.ProgressRepository
 import com.ecoalertum.android.learn.quiz.BundledQuizRepository
 import com.ecoalertum.android.learn.quiz.FirestoreQuizAttemptRepository
@@ -31,6 +33,7 @@ import com.ecoalertum.android.alerts.AlertTopics
 import com.ecoalertum.android.alerts.FirebaseTopicSubscriber
 import com.ecoalertum.android.alerts.SharedPrefsAlertPreferencesStore
 import com.ecoalertum.android.alerts.TopicSubscriber
+import kotlinx.coroutines.flow.map
 
 /**
  * Creates the app's repositories once. Screens get them from here instead of constructing them,
@@ -75,17 +78,35 @@ class AppContainer(context: Context) {
     // Module 5: saves finished quiz attempts to Firestore.
     val quizAttemptRepository: QuizAttemptRepository by lazy { FirestoreQuizAttemptRepository() }
 
-    // Module 5: latest pre/post scores on the phone, for the "before vs after" card.
-    val quizScoreStore: QuizScoreStore by lazy { SharedPrefsQuizScoreStore(appContext) }
+    // Module 5: latest pre/post scores on the phone, for the "before vs after" card. One file per account.
+    val quizScoreStore: QuizScoreStore by lazy { SharedPrefsQuizScoreStore(appContext, authRepository.currentUser?.uid) }
 
     // Module 5 (FR5.2): short lessons, bundled like the quizzes, and which ones are finished.
     val lessonRepository: LessonRepository by lazy { BundledLessonRepository { readAsset("lessons/lessons.json") } }
-    val lessonProgressStore: LessonProgressStore by lazy { SharedPrefsLessonProgressStore(appContext) }
+    val lessonProgressStore: LessonProgressStore by lazy {
+        SharedPrefsLessonProgressStore(appContext, authRepository.currentUser?.uid)
+    }
 
     // Module 5 (FR5.3): progress page and badges, built from the two stores above.
     // Earned badges are also copied to users/{uid}.badges when signed in.
     val progressRepository: ProgressRepository by lazy {
         ProgressRepository(quizRepository, lessonRepository, lessonProgressStore, quizScoreStore, FirestoreBadgeSync())
+    }
+
+    // Module 5 (Week 9): quiz scores and lessons follow the account. Switches the two stores on
+    // sign-in/out and keeps a copy in users/{uid}.learnProgress.
+    private val learnAccountSync: LearnAccountSync by lazy {
+        LearnAccountSync(
+            accountIds = authRepository.observeUser().map { it?.uid },
+            quizScores = quizScoreStore,
+            lessons = lessonProgressStore,
+            remote = FirestoreLearnProgressRemote(),
+        )
+    }
+
+    /** Starts following sign-in/out for Module 5 progress (on app start). */
+    fun startLearnSync() {
+        learnAccountSync.start()
     }
 
     // Module 2 (FR2.2): alert settings saved on the phone, and the FCM topics they map to.

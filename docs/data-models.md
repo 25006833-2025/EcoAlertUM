@@ -140,6 +140,7 @@ Students can only create reports with `status = unverified`. Only `moderator`/`a
 | `notificationsEnabled` | bool | |
 | `fcmTokens` | string[] | For direct pushes (e.g. "your report was verified"). Broadcast alerts use FCM topics instead |
 | `badges` | string[] | Badge IDs, e.g. `flood_ready`. Badge definitions are bundled in the app |
+| `learnProgress` | map? | Module 5 progress backup so it follows the account to another phone: `quizScores` (quizId → `pre`/`post`/`practice` → latest score), `completedLessons` (string[], added with arrayUnion), `updatedAt` (Timestamp). The phone keeps its own copy per account; on sign-in the two are merged (lessons: union; scores: phone wins, online fills gaps) |
 | `createdAt` | Timestamp | |
 
 ## 5. QuizResult — collection `quizAttempts`
