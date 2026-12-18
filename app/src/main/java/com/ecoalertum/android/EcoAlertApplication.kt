@@ -17,5 +17,6 @@ class EcoAlertApplication : Application() {
         FirebaseSetup.configure(useEmulators = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
         container = AppContainer(this)
         container.syncAlertTopics() // FR2.2: keep topic subscriptions in line with the saved settings
+        container.startLearnSync() // Module 5: quiz progress follows the signed-in account
     }
 }
