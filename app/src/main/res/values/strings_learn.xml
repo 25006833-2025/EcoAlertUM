@@ -71,6 +71,8 @@
     <string name="quiz_result_your_answer">Your answer: %1$s</string>
     <string name="quiz_result_right_answer">Correct answer: %1$s</string>
     <string name="quiz_retry">Retry</string>
+    <string name="quiz_see_progress">See my progress</string>
+    <string name="quiz_new_badge">New badge</string>
     <string name="quiz_saving">Saving your score…</string>
     <string name="quiz_saved">Score saved</string>
     <string name="quiz_not_signed_in">Score not saved: sign in to keep your progress</string>

@@ -71,6 +71,8 @@
     <string name="quiz_result_your_answer">Jawapan anda: %1$s</string>
     <string name="quiz_result_right_answer">Jawapan betul: %1$s</string>
     <string name="quiz_retry">Cuba lagi</string>
+    <string name="quiz_see_progress">Lihat kemajuan saya</string>
+    <string name="quiz_new_badge">Lencana baharu</string>
     <string name="quiz_saving">Menyimpan markah anda…</string>
     <string name="quiz_saved">Markah disimpan</string>
     <string name="quiz_not_signed_in">Markah tidak disimpan: log masuk untuk menyimpan kemajuan anda</string>

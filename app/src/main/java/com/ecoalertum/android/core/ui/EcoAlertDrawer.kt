@@ -1,5 +1,13 @@
 package com.ecoalertum.android.core.ui
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,6 +42,12 @@ import androidx.compose.ui.unit.dp
 import com.ecoalertum.android.R
 import com.ecoalertum.android.core.navigation.DrawerDestination
 
+@Composable
+private fun languageStyle(active: Boolean) = SpanStyle(
+    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Normal,
+    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
 /** Side menu content, laid out as in the wireframe. */
 @Composable
 fun EcoAlertDrawer(
@@ -61,13 +75,31 @@ fun EcoAlertDrawer(
 
             SectionTitle(R.string.menu_section_settings)
             DrawerItem(DrawerDestination.ALERT_PREFERENCES, currentRoute, onDestinationSelected)
+            // Language switch (Week 11, no FR): tap to swap English / Bahasa Malaysia. The current one is bold.
+            val context = LocalContext.current
+            val language = remember { AppLanguage.current(context) }
+            val other = if (language == AppLanguage.MALAY) AppLanguage.ENGLISH else AppLanguage.MALAY
+            val switchDescription = stringResource(
+                R.string.menu_language_switch,
+                stringResource(if (other == AppLanguage.MALAY) R.string.language_malay else R.string.language_english),
+            )
             NavigationDrawerItem(
                 label = { Text(stringResource(R.string.menu_language)) },
                 icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                badge = { Text(stringResource(R.string.menu_language_options)) },
+                badge = {
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(languageStyle(language == AppLanguage.ENGLISH)) { append("EN") }
+                            append("  |  ")
+                            withStyle(languageStyle(language == AppLanguage.MALAY)) { append("BM") }
+                        }
+                    )
+                },
                 selected = false,
-                onClick = { /* TODO: switch app language (EN/BM). Not a screen. */ },
-                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                onClick = { context.findActivity()?.let { AppLanguage.set(it, other) } },
+                modifier = Modifier
+                    .padding(NavigationDrawerItemDefaults.ItemPadding)
+                    .semantics { contentDescription = switchDescription },
             )
 
             SectionTitle(R.string.menu_section_help)

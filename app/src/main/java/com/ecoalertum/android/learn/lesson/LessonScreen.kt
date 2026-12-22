@@ -1,5 +1,6 @@
 package com.ecoalertum.android.learn.lesson
 
+import com.ecoalertum.android.core.ui.appLanguage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -60,7 +61,7 @@ fun LessonScreen(
     }
     LessonContent(
         lesson = lesson,
-        lang = viewModel.language,
+        lang = appLanguage(),
         hasQuiz = viewModel.quizId != null,
         onReachedEnd = viewModel::markCompleted,
         onStartPostQuiz = { viewModel.quizId?.let(onStartPostQuiz) },

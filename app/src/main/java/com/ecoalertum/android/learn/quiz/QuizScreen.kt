@@ -1,8 +1,13 @@
 package com.ecoalertum.android.learn.quiz
 
+import androidx.compose.foundation.layout.widthIn
+import com.ecoalertum.android.core.ui.appLanguage
+import androidx.compose.material3.contentColorFor
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import com.ecoalertum.android.learn.progress.Badge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,6 +64,7 @@ import com.ecoalertum.android.ui.theme.EcoAlertUMTheme
 @Composable
 fun QuizScreen(
     onExit: () -> Unit,
+    onOpenProgress: () -> Unit = onExit,
     modifier: Modifier = Modifier,
     viewModel: QuizViewModel = viewModel(factory = QuizViewModel.Factory),
 ) {
@@ -79,7 +85,7 @@ fun QuizScreen(
                 R.string.quiz_share_text,
                 s.session.correctCount,
                 s.session.totalQuestions,
-                s.session.quiz.title.get(s.language),
+                s.session.quiz.title.get(appLanguage()),
             )
             val shareTitle = stringResource(R.string.quiz_share)
             QuizResultContent(
@@ -91,6 +97,7 @@ fun QuizScreen(
                 onRetry = viewModel::restart,
                 onRetrySave = viewModel::save,
                 onExit = onExit,
+                onOpenProgress = onOpenProgress,
                 modifier = modifier,
             )
         }
@@ -112,7 +119,7 @@ internal fun QuizQuestionContent(
 ) {
     val session = state.session
     val question = session.currentQuestion
-    val lang = state.language
+    val lang = appLanguage()
 
     Column(modifier.fillMaxSize()) {
         Column(
@@ -295,10 +302,17 @@ private fun AnswerOption(
         OptionLook.DIMMED -> listOf(scheme.outlineVariant, scheme.surfaceContainerLowest, scheme.surfaceVariant, scheme.onSurfaceVariant)
     }
     val strong = look != OptionLook.NORMAL && look != OptionLook.DIMMED
+    // The correct/wrong boxes are always light, so their text must stay dark in dark mode too.
+    val textColor = when (look) {
+        OptionLook.CORRECT -> QuizOnCorrectContainer
+        OptionLook.WRONG -> QuizOnWrongContainer
+        else -> MaterialTheme.colorScheme.contentColorFor(container)
+    }
 
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = container,
+        contentColor = textColor,
         border = BorderStroke(if (strong) 2.dp else 1.dp, border),
         modifier = Modifier
             .fillMaxWidth()
@@ -350,10 +364,11 @@ internal fun QuizResultContent(
     onRetry: () -> Unit,
     onRetrySave: () -> Unit,
     onExit: () -> Unit,
+    onOpenProgress: () -> Unit = onExit,
     modifier: Modifier = Modifier,
 ) {
     val session = state.session
-    val lang = state.language
+    val lang = appLanguage()
     val score = session.correctCount
     val total = session.totalQuestions
     val ratio = if (total == 0) 0f else score.toFloat() / total
@@ -375,6 +390,9 @@ internal fun QuizResultContent(
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onShare) {
                     Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.quiz_share), tint = MaterialTheme.colorScheme.primary)
+                }
+                IconButton(onClick = onExit) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.quiz_back_to_learn))
                 }
             }
 
@@ -410,6 +428,8 @@ internal fun QuizResultContent(
 
             BeforeAfterCard(state.preScore, state.postScore, total, state.phase)
 
+            state.newBadges.forEach { NewBadgeCard(it) }
+
             SaveStatusRow(state.saveStatus, onRetrySave)
 
             // Review
@@ -437,8 +457,46 @@ internal fun QuizResultContent(
             ) {
                 Text(stringResource(R.string.quiz_retry))
             }
-            Button(onClick = onExit, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).height(52.dp)) {
-                Text(stringResource(R.string.quiz_back_to_learn))
+            Button(onClick = onOpenProgress, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).height(52.dp)) {
+                Text(stringResource(R.string.quiz_see_progress))
+            }
+        }
+    }
+}
+
+/** "New badge" card on the result screen, as in the prototype (FR5.3). */
+@Composable
+private fun NewBadgeCard(badge: Badge) {
+    val name = stringResource(badge.title)
+    val label = stringResource(R.string.quiz_new_badge)
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(52.dp)
+                    .background(badge.container, RoundedCornerShape(16.dp)),
+            ) {
+                Icon(badge.icon, contentDescription = null, tint = badge.onContainer, modifier = Modifier.size(28.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    label.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+                Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -480,7 +538,8 @@ private fun BeforeAfterCard(pre: Int?, post: Int?, total: Int, phase: QuizPhase)
 @Composable
 private fun ScoreBar(label: String, score: Int?, total: Int, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(72.dp))
+        // At least 72dp so the bars line up, but never wraps ("Pasca-kuiz" in BM is wider than 72dp)
+        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = 80.dp))
         LinearProgressIndicator(
             progress = { if (score == null || total == 0) 0f else score.toFloat() / total },
             color = color,

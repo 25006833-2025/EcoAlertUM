@@ -1,5 +1,9 @@
 package com.ecoalertum.android.learn
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import com.ecoalertum.android.core.ui.appLanguage
+import com.ecoalertum.android.ui.theme.PrimaryTeal
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -103,7 +107,7 @@ internal fun LearnContent(
     modifier: Modifier = Modifier,
 ) {
     val quizzes = state.quizzes
-    val lang = state.language
+    val lang = appLanguage()
     var sheetQuizId by rememberSaveable { mutableStateOf<String?>(null) }
     val pagerState = rememberPagerState(pageCount = { quizzes.size })
 
@@ -182,7 +186,8 @@ internal fun LearnContent(
         // Topics grid
         Text(stringResource(R.string.learn_topics), style = MaterialTheme.typography.titleLarge)
         quizzes.sortedBy { LearnTopic.from(it.topic).ordinal }.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // IntrinsicSize.Min + fillMaxHeight: both tiles in a row get the height of the taller one
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
                 row.forEach { quiz ->
                     TopicTile(
                         quiz = quiz,
@@ -190,7 +195,7 @@ internal fun LearnContent(
                         done = state.isLessonDone(quiz.topic),
                         lang = lang,
                         onClick = { sheetQuizId = quiz.id },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -239,8 +244,9 @@ private fun LessonHeroCard(
     val topic = LearnTopic.from(quiz.topic)
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        // Fixed brand teal (not colorScheme.primary, which turns light teal in dark mode and hides the white text)
+        color = PrimaryTeal,
+        contentColor = Color.White,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Box {
@@ -390,7 +396,7 @@ private fun TopicTile(
         contentColor = topic.onContainer,
         modifier = modifier.heightIn(min = 120.dp),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxHeight().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
                 Modifier.size(40.dp).background(Color.White.copy(alpha = 0.7f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,
@@ -407,6 +413,7 @@ private fun TopicTile(
                     )
                 }
             }
+            Spacer(Modifier.weight(1f)) // keeps the quiz line at the bottom of every tile
             Text(stringResource(R.string.learn_question_count, quiz.questions.size), style = MaterialTheme.typography.bodySmall)
         }
     }

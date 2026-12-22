@@ -1,5 +1,44 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Only the NFR1 emergency-contacts link so far; other login text is still English. Confirm with a BM speaker. -->
+    <!-- Accounts (Module 6: FR6.1 login, FR6.3 password reset) -->
+    <string name="auth_email_label">E-mel pelajar UM</string>
+    <string name="auth_password_label">Kata laluan</string>
+    <string name="auth_show">Tunjuk</string>
+    <string name="auth_hide">Sorok</string>
+    <string name="auth_back_to_login">Kembali ke log masuk</string>
+    <string name="auth_login_title">Log masuk</string>
+    <string name="auth_login_subtitle">Guna e-mel pelajar UM anda untuk melihat amaran dan melaporkan bahaya.</string>
+    <string name="auth_login_button">Log masuk</string>
+    <string name="auth_forgot_password">Lupa kata laluan?</string>
+    <string name="auth_go_to_register">Baru di sini? Cipta akaun</string>
+    <string name="auth_register_title">Cipta akaun</string>
+    <string name="auth_register_subtitle">Hanya e-mel pelajar UM (@siswa.um.edu.my) boleh mendaftar. Kami akan menghantar pautan untuk mengesahkan e-mel itu milik anda.</string>
+    <string name="auth_name_label">Nama penuh</string>
+    <string name="auth_confirm_password_label">Sahkan kata laluan</string>
+    <string name="auth_password_supporting">Sekurang-kurangnya 8 aksara</string>
+    <string name="auth_register_button">Cipta akaun</string>
+    <string name="auth_verify_title">Semak peti masuk anda</string>
+    <string name="auth_verify_subtitle">Kami telah menghantar pautan ke %1$s. Buka pautan itu, kemudian kembali dan tekan butang di bawah. Semak folder spam jika e-mel tidak sampai.</string>
+    <string name="auth_verify_done_button">Saya sudah mengesahkan e-mel</string>
+    <string name="auth_verify_still_unverified">Pengesahan belum diterima. Buka pautan dalam e-mel dahulu, kemudian cuba lagi.</string>
+    <string name="auth_verify_resend">Hantar semula e-mel</string>
+    <string name="auth_verify_resend_wait">Hantar semula dalam %1$d s</string>
+    <string name="auth_verify_resent">E-mel pengesahan telah dihantar.</string>
+    <string name="auth_verify_other_account">Guna akaun lain</string>
+    <string name="auth_reset_title">Set semula kata laluan</string>
+    <string name="auth_reset_subtitle">Masukkan e-mel pelajar UM anda dan kami akan menghantar pautan untuk memilih kata laluan baharu.</string>
+    <string name="auth_reset_button">Hantar pautan set semula</string>
+    <string name="auth_reset_sent">Jika akaun wujud untuk e-mel itu, pautan set semula sedang dihantar. Semak peti masuk UM dan folder spam anda.</string>
+    <string name="auth_error_domain">Guna e-mel pelajar UM anda yang berakhir dengan @siswa.um.edu.my.</string>
+    <string name="auth_error_name_required">Masukkan nama anda.</string>
+    <string name="auth_error_password_required">Masukkan kata laluan anda.</string>
+    <string name="auth_error_weak_password">Kata laluan mesti sekurang-kurangnya 8 aksara.</string>
+    <string name="auth_error_password_mismatch">Kedua-dua kata laluan tidak sepadan.</string>
+    <string name="auth_error_email_in_use">Akaun dengan e-mel ini sudah wujud. Cuba log masuk.</string>
+    <string name="auth_error_wrong_credentials">E-mel atau kata laluan tidak betul.</string>
+    <string name="auth_error_too_many_requests">Terlalu banyak cubaan. Tunggu beberapa minit dan cuba lagi.</string>
+    <string name="auth_error_network">Tiada sambungan internet. Semak rangkaian anda dan cuba lagi.</string>
+    <string name="auth_error_unknown">Ada masalah berlaku. Sila cuba lagi.</string>
+
+    <!-- NFR1: link on the login screen and title of the signed-out contacts screen. Confirm with a BM speaker. -->
     <string name="auth_emergency_contacts">Talian kecemasan</string>
 </resources>
