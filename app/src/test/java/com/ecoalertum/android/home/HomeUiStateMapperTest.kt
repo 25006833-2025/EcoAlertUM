@@ -11,6 +11,9 @@ import com.ecoalertum.android.core.data.model.ReadingType
 import com.ecoalertum.android.core.data.model.Source
 import com.ecoalertum.android.core.data.repository.DataState
 import com.ecoalertum.android.core.data.repository.ErrorReason
+import com.ecoalertum.android.core.data.repository.OutdatedReason
+import com.ecoalertum.android.core.data.repository.OutdatedReason.SourceDown
+import com.ecoalertum.android.core.data.repository.OutdatedReason.SourcesDown
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -394,5 +397,70 @@ class HomeUiStateMapperTest {
 
         assertFalse(state.hero.isOutdated)
         assertFalse(state.isOutdated)
+    }
+
+    // --- F4: banner reason line -----------------------------------------------------------------
+
+    private fun <T> down(data: T, source: Source, since: Long) =
+        DataState.Success(data, isOutdated = true, lastUpdated = since, outdatedReason = SourcesDown(listOf(SourceDown(source, since))))
+
+    @Test
+    fun cachedDataSaysYouAreOffline() {
+        val cached = DataState.Success(listOf(air(40.0)), true, NOW - 30 * MINUTE, OutdatedReason.Offline)
+
+        val state = map(haze = cached) as HomeUiState.Content
+
+        assertEquals(OutdatedReason.Offline, state.bannerReason)
+    }
+
+    @Test
+    fun oneStaleSourceIsNamedWithItsTime() {
+        val state = map(flood = down(listOf(river("A", 1.0, Level.NORMAL)), Source.INFOBANJIR, NOW - 120 * MINUTE))
+            as HomeUiState.Content
+
+        assertEquals(SourcesDown(listOf(SourceDown(Source.INFOBANJIR, NOW - 120 * MINUTE))), state.bannerReason)
+    }
+
+    @Test
+    fun everyStaleSourceIsListedInSourceOrder() {
+        val state = map(
+            haze = down(listOf(air(40.0)), Source.DOE, NOW - 60 * MINUTE),
+            rain = down(emptyList(), Source.MET, NOW - 20 * MINUTE),
+            flood = down(listOf(river("A", 1.0, Level.NORMAL)), Source.INFOBANJIR, NOW - 90 * MINUTE),
+        ) as HomeUiState.Content
+
+        assertEquals(
+            listOf(Source.MET, Source.DOE, Source.INFOBANJIR),
+            (state.bannerReason as SourcesDown).sources.map { it.source },
+        )
+    }
+
+    @Test
+    fun offlineAnywhereWinsOverAStaleSource() {
+        val state = map(
+            flood = down(listOf(river("A", 1.0, Level.NORMAL)), Source.INFOBANJIR, NOW - 90 * MINUTE),
+            alerts = DataState.Success(emptyList(), true, NOW - 10 * MINUTE, OutdatedReason.Offline),
+        ) as HomeUiState.Content
+
+        assertEquals(OutdatedReason.Offline, state.bannerReason)
+    }
+
+    @Test
+    fun sameSourceTwiceKeepsTheOldestTime() {
+        val reason = HomeUiStateMapper.bannerReason(
+            listOf(
+                SourcesDown(listOf(SourceDown(Source.MET, NOW - 20 * MINUTE))),
+                SourcesDown(listOf(SourceDown(Source.MET, NOW - 50 * MINUTE))),
+            ),
+        )
+
+        assertEquals(SourcesDown(listOf(SourceDown(Source.MET, NOW - 50 * MINUTE))), reason)
+    }
+
+    @Test
+    fun freshScreenOrUnknownReasonHasNoReasonLine() {
+        assertNull((map() as HomeUiState.Content).bannerReason)
+        val outdatedNoReason = DataState.Success(listOf(air(40.0)), isOutdated = true, lastUpdated = NOW - 30 * MINUTE)
+        assertNull((map(haze = outdatedNoReason) as HomeUiState.Content).bannerReason)
     }
 }

@@ -7,6 +7,7 @@ import com.ecoalertum.android.core.data.model.Level
 import com.ecoalertum.android.core.data.model.ReadingType
 import com.ecoalertum.android.core.data.repository.DataState
 import com.ecoalertum.android.core.data.repository.ErrorReason
+import com.ecoalertum.android.core.data.repository.OutdatedReason
 import kotlin.math.roundToInt
 
 /** Pure rules that turn repository states into [HomeUiState]. No Android code, so it is unit tested on the JVM. */
@@ -54,6 +55,12 @@ object HomeUiStateMapper {
             isOutdated = outdated.isNotEmpty() || alertsOutdated,
             savedAt = (outdated.mapNotNull { it.lastUpdated } + listOfNotNull(alertsTime.takeIf { alertsOutdated }))
                 .minOrNull(),
+            bannerReason = bannerReason(
+                listOf(rain to weatherCard, flood to floodCard, haze to airCard)
+                    .filter { (_, card) -> (card as? CardState.Ready)?.isOutdated == true }
+                    .map { (state, _) -> state.outdatedReason() } +
+                    listOfNotNull(alerts.outdatedReason().takeIf { alertsOutdated }),
+            ),
         )
     }
 
@@ -121,6 +128,28 @@ object HomeUiStateMapper {
                 ?.let { CardState.Ready(it, state.lastUpdated, isOutdated = true) }
                 ?: CardState.Unavailable
         }
+
+    /**
+     * One reason for the banner (F4). Offline wins: when the phone can't reach the server we can't
+     * tell whether a source is down. Otherwise every source past its limit, with its oldest time.
+     */
+    fun bannerReason(reasons: List<OutdatedReason?>): OutdatedReason? {
+        if (reasons.any { it == OutdatedReason.Offline }) return OutdatedReason.Offline
+        val down = reasons.filterIsInstance<OutdatedReason.SourcesDown>().flatMap { it.sources }
+        if (down.isEmpty()) return null
+        return OutdatedReason.SourcesDown(
+            down.groupBy { it.source }
+                .map { (source, all) -> OutdatedReason.SourceDown(source, all.mapNotNull { it.since }.minOrNull()) }
+                .sortedBy { it.source.ordinal },
+        )
+    }
+
+    private fun DataState<*>.outdatedReason(): OutdatedReason? = when (this) {
+        DataState.Loading -> null
+        is DataState.Success -> outdatedReason
+        // Saved data shown after an error, or nothing saved while offline.
+        is DataState.Error -> if (cachedData != null || reason == ErrorReason.NO_DATA_OFFLINE) OutdatedReason.Offline else null
+    }
 
     /** Saved alerts, or alerts that could not be read at all (then "no alerts" can't be trusted). */
     private fun DataState<*>.isOutdatedOrUnknown(): Boolean = when (this) {

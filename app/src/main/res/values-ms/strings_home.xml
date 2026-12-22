@@ -40,6 +40,9 @@
 
     <!-- Outdated banner (NFR1) -->
     <string name="home_banner_title">Memaparkan data terakhir disimpan</string>
+    <string name="home_banner_offline">Anda di luar talian</string>
+    <string name="home_banner_source_down_since">%1$s tidak memberi respons sejak %2$s</string>
+    <string name="home_banner_source_down">%1$s tidak memberi respons</string>
     <string name="home_retry">Cuba lagi</string>
 
     <!-- Whole-screen states -->

@@ -5,6 +5,7 @@ import com.ecoalertum.android.core.data.model.AlertStatus
 import com.ecoalertum.android.core.data.model.HazardType
 import com.ecoalertum.android.core.data.repository.DataState
 import com.ecoalertum.android.core.data.repository.ErrorReason
+import com.ecoalertum.android.core.data.repository.OutdatedReason
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -41,7 +42,13 @@ object AlertState {
         // An empty cache is not "no alerts": we just don't know yet.
         if (alerts.isEmpty() && fromCache) return HazardState.noDataOffline()
 
-        return DataState.Success(matching, isOutdated = fromCache || errorMessage != null, lastUpdated = lastSyncedAt)
+        val outdated = fromCache || errorMessage != null
+        return DataState.Success(
+            matching,
+            isOutdated = outdated,
+            lastUpdated = lastSyncedAt,
+            outdatedReason = OutdatedReason.Offline.takeIf { outdated },
+        )
     }
 
     /**

@@ -43,6 +43,10 @@
 
     <!-- Outdated banner (NFR1) -->
     <string name="home_banner_title">Showing last saved data</string>
+    <!-- Why (F4): the phone can't reach the server, or a source has stopped updating. -->
+    <string name="home_banner_offline">You\'re offline</string>
+    <string name="home_banner_source_down_since">%1$s not responding since %2$s</string>
+    <string name="home_banner_source_down">%1$s not responding</string>
     <string name="home_retry">Retry</string>
 
     <!-- Whole-screen states -->

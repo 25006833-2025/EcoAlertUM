@@ -8,6 +8,7 @@ import com.ecoalertum.android.core.data.model.HazardType
 import com.ecoalertum.android.core.data.model.ReadingType
 import com.ecoalertum.android.core.data.repository.DataState
 import com.ecoalertum.android.core.data.repository.ErrorReason
+import com.ecoalertum.android.core.data.repository.OutdatedReason
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -129,5 +130,14 @@ class AlertStateTest {
 
         assertEquals(NOW + 5 * MINUTE, AlertState.nextExpiry(alerts, NOW))
         assertNull(AlertState.nextExpiry(listOf(active("noEnd", 0L)), NOW))
+    }
+
+    @Test
+    fun savedAlertsAreOutdatedBecauseOffline() {
+        val cached = AlertState.of(null, listOf(flood), synced, fromCache = true) as DataState.Success
+        val fresh = AlertState.of(null, listOf(flood), NOW) as DataState.Success
+
+        assertEquals(OutdatedReason.Offline, cached.outdatedReason)
+        assertNull(fresh.outdatedReason)
     }
 }

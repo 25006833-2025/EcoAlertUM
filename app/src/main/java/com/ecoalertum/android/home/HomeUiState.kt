@@ -1,6 +1,7 @@
 package com.ecoalertum.android.home
 
 import com.ecoalertum.android.core.data.model.Level
+import com.ecoalertum.android.core.data.repository.OutdatedReason
 
 /** Everything the Home screen shows. Built by [HomeUiStateMapper]. Times are epoch milliseconds. */
 sealed interface HomeUiState {
@@ -25,6 +26,11 @@ sealed interface HomeUiState {
         val isOutdated: Boolean,
         /** Oldest update time of the outdated cards and alerts: the banner's "last updated <time>". */
         val savedAt: Long?,
+        /**
+         * The banner's reason line (F4): [OutdatedReason.Offline] -> "You're offline"; otherwise
+         * "<Source> not responding since <time>" per source. Null when outdated for an unknown reason.
+         */
+        val bannerReason: OutdatedReason? = null,
     ) : HomeUiState
 }
 
