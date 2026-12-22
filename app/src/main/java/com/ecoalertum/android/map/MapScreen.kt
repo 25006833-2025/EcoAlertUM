@@ -1,5 +1,7 @@
 package com.ecoalertum.android.map
 
+import androidx.compose.ui.res.stringResource
+import com.ecoalertum.android.ui.theme.AlertAmber
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -58,12 +60,11 @@ import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 
 // Official Design System Tokens (from EcoAlert UM design system)
-private val PrimaryTeal = Color(0xFF0F4C47)
-private val TealTint = Color(0xFFE3F0EC)
-private val AlertAmber = Color(0xFFF2A23A)
-private val InkDark = Color(0xFF10201E)
-private val MutedText = Color(0xFF4A5B58)
-private val ScreenBg = Color(0xFFF4F7F5)
+private val PrimaryTeal @Composable get() = MaterialTheme.colorScheme.primary
+private val TealTint @Composable get() = MaterialTheme.colorScheme.primaryContainer
+private val InkDark @Composable get() = MaterialTheme.colorScheme.onSurface
+private val MutedText @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val ScreenBg @Composable get() = MaterialTheme.colorScheme.background
 
 private val MarkerVerifiedBg = Color(0xFFC62828)
 private val MarkerResolvedBg = Color(0xFF1F7A4A)
@@ -344,11 +345,21 @@ fun MapScreen(
                         FilterChip(
                             selected = selectedFilter == chip,
                             onClick = { selectedFilter = chip },
-                            label = { Text(chip, fontWeight = FontWeight.SemiBold) },
+                            label = {
+                                // The chip keys stay in English; only the words shown are translated.
+                                val chipLabel = when (chip) {
+                                    FILTER_ALL -> stringResource(R.string.moderator_filter_all)
+                                    FILTER_MY_REPORTS -> stringResource(R.string.reports_map_mine)
+                                    FILTER_OTHER -> stringResource(R.string.moderator_filter_other)
+                                    // Category chips: already translated, built with context.getString() above
+                                    else -> chip
+                                }
+                                Text(chipLabel, fontWeight = FontWeight.SemiBold)
+                            },
                             shape = RoundedCornerShape(14.dp),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = PrimaryTeal,
-                                selectedLabelColor = Color.White,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                                 containerColor = TealTint,
                                 labelColor = PrimaryTeal
                             ),
@@ -374,7 +385,7 @@ fun MapScreen(
 
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -388,18 +399,30 @@ fun MapScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Hazard: $categoryTitle",
+                                text = stringResource(R.string.reports_map_hazard, categoryTitle),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = InkDark
+                                color = InkDark,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
                             )
+                            // Short status word on one line (the long one wrapped into 4 lines in BM).
+                            // Theme tertiary container: amber in light mode, dark amber in dark mode.
                             Surface(
-                                color = AlertAmber.copy(alpha = 0.2f),
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text(
-                                    text = report.status.uppercase(),
-                                    color = InkDark,
+                                    text = stringResource(
+                                        when (report.status.lowercase()) {
+                                            "verified" -> R.string.moderator_queue_verified
+                                            "resolved" -> R.string.reports_status_resolved
+                                            "rejected" -> R.string.reports_status_rejected
+                                            else -> R.string.moderator_queue_pending
+                                        }
+                                    ).uppercase(),
+                                    maxLines = 1,
+                                    softWrap = false,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -409,7 +432,10 @@ fun MapScreen(
 
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Location: ${report.locationLabel.ifBlank { "UM Campus" }}",
+                            text = stringResource(
+                                R.string.reports_map_location,
+                                report.locationLabel.ifBlank { stringResource(R.string.reports_um_campus) },
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MutedText
                         )
@@ -434,7 +460,7 @@ fun MapScreen(
                                 .heightIn(min = 48.dp)
                         ) {
                             Text(
-                                text = "Explain with Assistant",
+                                text = stringResource(R.string.home_explain),
                                 color = PrimaryTeal,
                                 fontWeight = FontWeight.Bold
                             )

@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ecoalertum.android.EcoAlertApplication
+import com.ecoalertum.android.learn.progress.Badge
+import com.ecoalertum.android.learn.progress.ProgressRepository
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +30,8 @@ sealed interface QuizUiState {
         /** Latest pre-quiz and post-quiz scores for this quiz (null = not taken yet). */
         val preScore: Int? = null,
         val postScore: Int? = null,
+        /** Badges this attempt unlocked (shown as "New badge" on the result screen). */
+        val newBadges: List<Badge> = emptyList(),
     ) : QuizUiState
 }
 
@@ -37,6 +41,7 @@ class QuizViewModel(
     quizRepository: QuizRepository,
     private val attemptRepository: QuizAttemptRepository,
     private val scoreStore: QuizScoreStore,
+    private val progressRepository: ProgressRepository? = null,
     private val language: String = Locale.getDefault().language,
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
@@ -58,7 +63,9 @@ class QuizViewModel(
         val state = _uiState.value
         if (state is QuizUiState.InProgress && state.session.isFinished) {
             val quizId = state.session.quiz.id
+            val badgesBefore = progressRepository?.current()?.badges.orEmpty()
             scoreStore.record(attemptFor(state.session))
+            val badgesAfter = progressRepository?.current()?.badges.orEmpty()
             _uiState.value = QuizUiState.Finished(
                 session = state.session,
                 phase = phase,
@@ -66,6 +73,7 @@ class QuizViewModel(
                 saveStatus = SaveStatus.IDLE,
                 preScore = scoreStore.lastScore(quizId, QuizPhase.PRE),
                 postScore = scoreStore.lastScore(quizId, QuizPhase.POST),
+                newBadges = Badge.entries.filter { it in badgesAfter && it !in badgesBefore },
             )
             save()
         }
@@ -122,6 +130,7 @@ class QuizViewModel(
                     container.quizRepository,
                     container.quizAttemptRepository,
                     container.quizScoreStore,
+                    container.progressRepository,
                 )
             }
         }

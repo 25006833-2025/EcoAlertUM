@@ -36,4 +36,23 @@
     <string name="moderator_filter_tree">Tree</string>
     <string name="moderator_filter_drain">Drain</string>
     <string name="moderator_filter_other">Other</string>
+    <string name="menu_language_switch">Switch language to %1$s</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_malay" translatable="false">Bahasa Malaysia</string>
+    <!-- About & data sources -->
+    <string name="about_tagline">Campus hazard warnings and climate safety lessons for Universiti Malaya students (SDG 13.3).</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_sources_title">Where the data comes from</string>
+    <string name="about_source_met">MET Malaysia</string>
+    <string name="about_source_met_detail">Weather forecast and warnings for Kuala Lumpur, from the open government API (data.gov.my). Warnings are shown as soon as MET issues them.</string>
+    <string name="about_source_jps">Public InfoBanjir (JPS)</string>
+    <string name="about_source_jps_detail">River levels on Sungai Klang near UM and the rain gauge on campus. Updated about every 15 minutes.</string>
+    <string name="about_source_doe">DOE APIMS</string>
+    <string name="about_source_doe_detail">Air Pollutant Index from the Petaling Jaya station, the nearest to UM. Updated every hour.</string>
+    <string name="about_source_reports">Student reports</string>
+    <string name="about_source_reports_detail">Hazards reported by UM students. They only appear on the map after a moderator verifies them.</string>
+    <string name="about_ai_title">About the AI assistant</string>
+    <string name="about_ai_body">The assistant explains warnings in plain language using only the official data above and approved UM safety guidance. It can make mistakes, so always follow official instructions. In an emergency, call 999.</string>
+    <string name="about_disclaimer_title">Please note</string>
+    <string name="about_disclaimer_body">EcoAlert UM is a student project for WIA2007 Mobile Application Development. It is not an official service of Universiti Malaya or the Malaysian government.</string>
 </resources>

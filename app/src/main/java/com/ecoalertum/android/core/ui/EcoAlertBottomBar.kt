@@ -23,7 +23,8 @@ fun EcoAlertBottomBar(
                 selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true,
                 onClick = { onTabSelected(tab) },
                 icon = { Icon(tab.icon, contentDescription = null) },
-                label = { Text(label) },
+                // One line only: "Pembantu" (BM) is long and used to wrap to "Pembant / u"
+                label = { Text(label, maxLines = 1, softWrap = false) },
             )
         }
     }

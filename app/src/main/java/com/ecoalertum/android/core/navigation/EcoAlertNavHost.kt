@@ -103,7 +103,8 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
                 onOpenSettings = { navController.navigate(Routes.ALERT_PREFERENCES) { launchSingleTop = true } },
             )
         }
-        composable(Routes.MAP) { MapScreen() }
+        // "Explain with assistant" on a map report opens the Assistant tab
+        composable(Routes.MAP) { MapScreen(onNavigateToAssistant = { navController.navigateToTab(Routes.ASSISTANT) }) }
         composable(Routes.ASSISTANT) { AssistantScreen() }
         composable("assistant_follow_up/{alertId}") { backStackEntry ->
             val alertId = backStackEntry.arguments
@@ -152,7 +153,15 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
                 navArgument(QuizViewModel.ARG_PHASE) { type = NavType.StringType },
             ),
         ) {
-            QuizScreen(onExit = { navController.popBackStack() })
+            QuizScreen(
+                onExit = { navController.popBackStack() },
+                onOpenProgress = {
+                    navController.navigate(Routes.PROGRESS) {
+                        popUpTo(Routes.QUIZ) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
         }
 
         // Reached from the Learn tab (Module 5, FR5.2). Finishing it opens the topic's post-quiz.

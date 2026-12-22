@@ -1,5 +1,6 @@
 package com.ecoalertum.android.settings
 
+import com.ecoalertum.android.core.ui.appLanguage
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -59,7 +60,7 @@ fun EmergencyContactsScreen(
         items(viewModel.contacts, key = { it.id }) { contact ->
             ContactCard(
                 contact = contact,
-                name = contact.name.get(viewModel.language),
+                name = contact.name.get(appLanguage()),
                 onCall = { number -> openDialer(context, number) },
             )
         }
