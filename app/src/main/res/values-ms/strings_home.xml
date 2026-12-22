@@ -1,10 +1,10 @@
 <resources>
     <!-- Papan pemuka Utama (Modul 1). Translations to confirm with a BM speaker.
-         Level words match the Alerts module ("Amaran", "Bahaya"). -->
+         Level words follow MET Malaysia and the Alerts module ("Waspada", "Amaran", "Bahaya"). -->
 
     <!-- Level words -->
     <string name="home_level_normal">Normal</string>
-    <string name="home_level_advisory">Nasihat</string>
+    <string name="home_level_advisory">Waspada</string>
     <string name="home_level_warning">Amaran</string>
     <string name="home_level_danger">Bahaya</string>
 
