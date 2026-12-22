@@ -1,0 +1,118 @@
+{
+  "target": "emulator",
+  "users": 50,
+  "accounts": 50,
+  "durationSeconds": 180,
+  "rampSeconds": 10,
+  "thinkMs": [
+    1000,
+    5000
+  ],
+  "timeoutMs": 30000,
+  "startedAt": "2026-12-22T10:20:55.767Z",
+  "finishedAt": "2026-12-22T10:24:09.411Z",
+  "stopReason": "duration reached",
+  "billedReads": 86464,
+  "docsPerOpen": {
+    "alerts": 20,
+    "hazardReadings": 5,
+    "sourceStatus": 3
+  },
+  "stats": {
+    "signIn": {
+      "count": 50,
+      "ok": 50,
+      "successRate": 1,
+      "p50": 9,
+      "p95": 21,
+      "max": 31,
+      "errors": {}
+    },
+    "appOpen": {
+      "count": 3088,
+      "ok": 3088,
+      "successRate": 1,
+      "p50": 22,
+      "p95": 53,
+      "max": 219,
+      "errors": {}
+    },
+    "appOpenFirst": {
+      "count": 50,
+      "ok": 50,
+      "successRate": 1,
+      "p50": 61,
+      "p95": 90,
+      "max": 219,
+      "errors": {}
+    },
+    "appOpenRepeat": {
+      "count": 3038,
+      "ok": 3038,
+      "successRate": 1,
+      "p50": 22,
+      "p95": 49,
+      "max": 174,
+      "errors": {}
+    },
+    "alerts": {
+      "count": 3088,
+      "ok": 3088,
+      "successRate": 1,
+      "p50": 20,
+      "p95": 47,
+      "max": 191,
+      "errors": {}
+    },
+    "hazardReadings": {
+      "count": 3088,
+      "ok": 3088,
+      "successRate": 1,
+      "p50": 20,
+      "p95": 50,
+      "max": 191,
+      "errors": {}
+    },
+    "sourceStatus": {
+      "count": 3088,
+      "ok": 3088,
+      "successRate": 1,
+      "p50": 21,
+      "p95": 52,
+      "max": 218,
+      "errors": {}
+    }
+  },
+  "verdicts": [
+    {
+      "name": "p95 < 3 s: appOpen",
+      "pass": true,
+      "detail": "53 ms"
+    },
+    {
+      "name": "p95 < 3 s: alerts",
+      "pass": true,
+      "detail": "47 ms"
+    },
+    {
+      "name": "p95 < 3 s: hazardReadings",
+      "pass": true,
+      "detail": "50 ms"
+    },
+    {
+      "name": "p95 < 3 s: sourceStatus",
+      "pass": true,
+      "detail": "52 ms"
+    },
+    {
+      "name": "reads success rate >= 99%",
+      "pass": true,
+      "detail": "100.00% (9264/9264)"
+    },
+    {
+      "name": "every read still works",
+      "pass": true,
+      "detail": "alerts: 3088 ok, hazardReadings: 3088 ok, sourceStatus: 3088 ok"
+    }
+  ]
+}
