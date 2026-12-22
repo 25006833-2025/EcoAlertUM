@@ -20,6 +20,7 @@ import com.ecoalertum.android.auth.ForgotPasswordScreen
 import com.ecoalertum.android.auth.LoginScreen
 import com.ecoalertum.android.auth.RegisterScreen
 import com.ecoalertum.android.auth.VerifyEmailScreen
+import com.ecoalertum.android.core.ui.SignedOutEmergencyContacts
 import com.ecoalertum.android.home.HomeScreen
 import com.ecoalertum.android.learn.LearnScreen
 import com.ecoalertum.android.learn.ProgressScreen
@@ -68,7 +69,12 @@ private fun NavGraphBuilder.authGraph(navController: NavHostController, authView
             viewModel = authViewModel,
             onRegister = { navController.navigate(Routes.REGISTER) { launchSingleTop = true } },
             onForgotPassword = { navController.navigate(Routes.FORGOT_PASSWORD) { launchSingleTop = true } },
+            onEmergencyContacts = { navController.navigate(Routes.EMERGENCY_CONTACTS_SIGNED_OUT) { launchSingleTop = true } },
         )
+    }
+    // NFR1: emergency contacts without login. The contacts are bundled, so they also open offline.
+    composable(Routes.EMERGENCY_CONTACTS_SIGNED_OUT) {
+        SignedOutEmergencyContacts(onBack = { navController.popBackStack() })
     }
     composable(Routes.REGISTER) {
         RegisterScreen(viewModel = authViewModel, onBackToLogin = { navController.popBackStack() })

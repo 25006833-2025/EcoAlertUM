@@ -39,7 +39,7 @@ npm --prefix functions test          # backend, including the AI fallback
 | 3. Ingestion stopped | Online with no new data: MET goes outdated after 15 min, InfoBanjir and DOE after 45. The banner names each source with its time. New data clears it. Active alerts past `expiresAt` leave the RIGHT NOW card even if `expireAlerts` stopped. | `Nfr1ScenariosTest` (`case3_…`), `HazardStateTest`, `FreshnessTest` |
 | 4. AI unavailable | `askAssistant` returns the predefined fallback (`status: "fallback"`) in English and Malay when Gemini fails or there is no hazard data. | `functions/src/shared/fallback.test.ts` |
 | 5. Signed out | Every read gives `NOT_SIGNED_IN`, and Home shows the sign-in prompt, not data. | `Nfr1ScenariosTest` (`case5_…`), `FirestoreRepositoriesTest`, `HomeUiStateMapperTest` |
-| 6. Emergency contacts | The contacts are bundled in the app, not read from Firestore. | `EmergencyContactParserTest` (the bundled list loads). `BundledEmergencyContactRepository` has no network code. The login part is a **known gap**, see Case 6. |
+| 6. Emergency contacts | The contacts are bundled in the app, not read from Firestore. The login screen's "Emergency contacts" link opens them with nobody signed in, and Back returns to login. | `EmergencyContactParserTest` (the bundled list loads). Instrumented: `androidTest/…/auth/SignedOutEmergencyContactsTest` (needs a device or emulator: `.\gradlew.bat connectedDebugAndroidTest`). |
 
 `Nfr1ScenariosTest` plays each failure through the real Firestore repositories and `HomeViewModel`, with fake Firestore events and a virtual clock. It covers what the app does with the data, but not what is drawn on screen. That's what the manual checklist is for.
 
@@ -144,7 +144,7 @@ The app stays online. The data itself gets too old: past 15 min for MET, or 45 m
 | # | Step | Expected | Actual | Pass/Fail | Screenshot |
 |---|---|---|---|---|---|
 | 6.1 | Signed in, airplane mode on: side menu → **Emergency contacts**. | The list opens with every number. Tapping a number opens the phone dialer with it filled in. | | | |
-| 6.2 | Signed out, airplane mode on: from the login screen, try to open Emergency contacts. | NFR1 expects the list to open. **Known gap:** the login screen has no link to Emergency contacts today. The screen is only in the side menu, after login. Record this as Fail until a link is added (owner: Module 6 / login). | | | |
+| 6.2 | Signed out, airplane mode on: on the login screen, tap **Emergency contacts** (below "New here? Create an account"). | The same list opens with every number, titled "Emergency contacts" with a back arrow. Tapping a number opens the dialer. Back returns to the login screen. No sign-in is asked for. | | | |
 
 ## Result
 

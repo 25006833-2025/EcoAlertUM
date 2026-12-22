@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only the NFR1 emergency-contacts link so far; other login text is still English. Confirm with a BM speaker. -->
+    <string name="auth_emergency_contacts">Talian kecemasan</string>
+</resources>

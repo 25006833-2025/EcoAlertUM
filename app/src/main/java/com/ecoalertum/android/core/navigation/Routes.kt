@@ -47,4 +47,8 @@ object Routes {
     const val REGISTER = "register"
     const val VERIFY_EMAIL = "verify_email"
     const val FORGOT_PASSWORD = "forgot_password"
+
+    // NFR1: emergency contacts must open without login, so the login screen links here.
+    // Same screen as EMERGENCY_CONTACTS, outside MAIN_GRAPH.
+    const val EMERGENCY_CONTACTS_SIGNED_OUT = "emergency_contacts_signed_out"
 }
