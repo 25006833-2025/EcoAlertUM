@@ -1,6 +1,5 @@
 package com.ecoalertum.android.home
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -30,7 +28,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,7 +39,7 @@ import com.ecoalertum.android.R
 import com.ecoalertum.android.core.data.model.Level
 import com.ecoalertum.android.core.ui.SignInPrompt
 import com.ecoalertum.android.core.ui.outdatedText
-import java.util.Date
+import com.ecoalertum.android.core.ui.rememberLastUpdatedFormatter
 import java.util.Locale
 
 /** Home dashboard (Module 1, FR1.1–1.3). */
@@ -104,7 +101,8 @@ private fun Dashboard(
     onExplain: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val formatTime = rememberTimeFormatter()
+    // One time format everywhere: "10:42" today, "23 Oct, 10:42" otherwise (same as the outdated label).
+    val formatTime = rememberLastUpdatedFormatter()
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -239,17 +237,6 @@ private fun CenteredMessage(modifier: Modifier, content: @Composable () -> Unit)
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         content()
-    }
-}
-
-/** Formats epoch millis as a time of day in the device's 12/24-hour style, e.g. "2:30 pm". */
-@Composable
-internal fun rememberTimeFormatter(): (Long) -> String {
-    val context = LocalContext.current
-    return remember(context) {
-        val format = DateFormat.getTimeFormat(context)
-        val formatter: (Long) -> String = { millis -> format.format(Date(millis)) }
-        formatter
     }
 }
 

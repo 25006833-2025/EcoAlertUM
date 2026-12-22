@@ -57,7 +57,7 @@ Airplane mode also cuts the app off from the Firebase emulators.
 | # | Step | Expected | Actual | Pass/Fail |
 |---|---|---|---|---|
 | 1.1 | Online: open Home, the Alerts tab and the `alert_001` detail. Note the time. | All three load. No outdated labels. The top-bar chip shows "Updated <time>". | | |
-| 1.2 | Turn on airplane mode. Wait up to 30 s on Home. | The banner reads "Showing last saved data" with "Outdated · last updated <time from 1.1>". Each card has an OUTDATED badge and "<source> · Last updated <time>". The top-bar chip shows "Outdated". The level words keep their colours. | | |
+| 1.2 | Turn on airplane mode. Wait up to 30 s on Home. | The banner reads "Showing last saved data" with "Outdated · last updated <time from 1.1>". Each card has an OUTDATED badge and "<source> · last updated <time>" (the date is added if it isn't today). The top-bar chip shows "Outdated". The level words keep their colours. | | |
 | 1.3 | Open the Alerts tab. | The alerts still show. "Outdated · last updated <time>" appears above the list. | | |
 | 1.4 | Open `alert_001`. | The detail shows with the same outdated label above the header card. | | |
 | 1.5 | Swipe the app away (close it), then reopen it, still in airplane mode. | It opens signed in and shows the same saved data and labels (from the phone's cache). No crash or spinner that never ends. | | |
@@ -81,7 +81,7 @@ The app stays online here. The data itself gets too old: past 15 min for MET, or
 
 | # | Step | Expected | Actual | Pass/Fail |
 |---|---|---|---|---|
-| 3.1 | Online, with Home open and fresh. In the Emulator UI, edit the InfoBanjir flood reading (`hazardReadings/infobanjir_0232121WL_flood_level`): set `fetchedAt` to 2 hours ago. Edit `sourceStatus/infobanjir`: set `ok` to `false` and `lastSuccessAt` to 2 hours ago. | Within about 1 minute, only the River level card gets the OUTDATED badge and "InfoBanjir · Last updated <2 h ago>". The banner shows "Outdated · last updated <2 h ago>". Weather and Air quality stay fresh. | | |
+| 3.1 | Online, with Home open and fresh. In the Emulator UI, edit the InfoBanjir flood reading (`hazardReadings/infobanjir_0232121WL_flood_level`): set `fetchedAt` to 2 hours ago. Edit `sourceStatus/infobanjir`: set `ok` to `false` and `lastSuccessAt` to 2 hours ago. | Within about 1 minute, only the Flood level card gets the OUTDATED badge and "Public InfoBanjir · last updated <2 h ago>". The banner shows "Outdated · last updated <2 h ago>". Weather and Air quality stay fresh. | | |
 | 3.2 | Alternative with no edits: run the setup ingestion once, don't run it again, and wait 46 minutes. | Same result as 3.1 for all three cards. MET goes stale first, after 15 min. | | |
 | 3.3 | Run the ingestion command from setup step 3 again. | Within about 1 minute the badges and banner disappear. | | |
 

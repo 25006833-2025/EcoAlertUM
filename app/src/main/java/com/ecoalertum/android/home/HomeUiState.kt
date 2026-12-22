@@ -21,9 +21,9 @@ sealed interface HomeUiState {
         val air: CardState<AirCard>,
         /** Oldest update time of the cards that have data: the top bar "Updated" chip. */
         val updatedAt: Long?,
-        /** True when any card shows saved data: "Offline" chip, banner and OUTDATED badges. */
+        /** True when any card shows saved data: "Outdated" chip, banner and OUTDATED badges. */
         val isOutdated: Boolean,
-        /** Oldest update time of the outdated cards: the banner's "saved <time>". */
+        /** Oldest update time of the outdated cards: the banner's "last updated <time>". */
         val savedAt: Long?,
     ) : HomeUiState
 }

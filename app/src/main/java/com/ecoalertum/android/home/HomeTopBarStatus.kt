@@ -16,9 +16,10 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ecoalertum.android.R
+import com.ecoalertum.android.core.ui.rememberLastUpdatedFormatter
 
 /**
- * "Updated <time>" or "Offline" chip for the top bar while Home is open.
+ * "Updated <time>" or "Outdated" chip for the top bar while Home is open.
  * [homeEntry] is Home's back stack entry, so this shares the [HomeViewModel] that [HomeScreen] uses.
  */
 @Composable
@@ -26,7 +27,7 @@ fun HomeTopBarStatus(homeEntry: ViewModelStoreOwner, modifier: Modifier = Modifi
     val viewModel: HomeViewModel = viewModel(viewModelStoreOwner = homeEntry, factory = HomeViewModel.Factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val content = state as? HomeUiState.Content ?: return
-    val formatTime = rememberTimeFormatter()
+    val formatTime = rememberLastUpdatedFormatter()
 
     val text = when {
         content.isOutdated -> stringResource(R.string.freshness_outdated)
