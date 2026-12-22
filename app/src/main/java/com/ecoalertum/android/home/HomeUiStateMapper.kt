@@ -34,14 +34,26 @@ object HomeUiStateMapper {
         }
         val outdated = ready.filter { it.isOutdated }
 
+        // Alerts count too (F2): saved alerts mark the banner, chip and hero just like a saved card.
+        val alertsOutdated = alerts.isOutdatedOrUnknown()
+        val alertsTime = alerts.lastUpdatedOrNull()
+        val rainOutdated = (weatherCard as? CardState.Ready)?.isOutdated == true
+        val baseHero = hero(alerts.dataOrCache().orEmpty(), rain.dataOrCache().orEmpty(), nowMillis, language)
+        val heroOutdated = when (baseHero.kind) {
+            HeroUiModel.Kind.ALERT -> alertsOutdated
+            HeroUiModel.Kind.WEATHER_WARNING -> rainOutdated
+            HeroUiModel.Kind.NONE -> alertsOutdated || rainOutdated
+        }
+
         return HomeUiState.Content(
-            hero = hero(alerts.dataOrCache().orEmpty(), rain.dataOrCache().orEmpty(), nowMillis, language),
+            hero = baseHero.copy(isOutdated = heroOutdated),
             weather = weatherCard,
             flood = floodCard,
             air = airCard,
-            updatedAt = ready.mapNotNull { it.lastUpdated }.minOrNull(),
-            isOutdated = outdated.isNotEmpty(),
-            savedAt = outdated.mapNotNull { it.lastUpdated }.minOrNull(),
+            updatedAt = (ready.mapNotNull { it.lastUpdated } + listOfNotNull(alertsTime)).minOrNull(),
+            isOutdated = outdated.isNotEmpty() || alertsOutdated,
+            savedAt = (outdated.mapNotNull { it.lastUpdated } + listOfNotNull(alertsTime.takeIf { alertsOutdated }))
+                .minOrNull(),
         )
     }
 
@@ -109,6 +121,19 @@ object HomeUiStateMapper {
                 ?.let { CardState.Ready(it, state.lastUpdated, isOutdated = true) }
                 ?: CardState.Unavailable
         }
+
+    /** Saved alerts, or alerts that could not be read at all (then "no alerts" can't be trusted). */
+    private fun DataState<*>.isOutdatedOrUnknown(): Boolean = when (this) {
+        DataState.Loading -> false
+        is DataState.Success -> isOutdated
+        is DataState.Error -> true
+    }
+
+    private fun DataState<*>.lastUpdatedOrNull(): Long? = when (this) {
+        DataState.Loading -> null
+        is DataState.Success -> lastUpdated
+        is DataState.Error -> lastUpdated
+    }
 
     private fun <T> DataState<T>.dataOrCache(): T? = when (this) {
         DataState.Loading -> null

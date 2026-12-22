@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ecoalertum.android.R
 import com.ecoalertum.android.core.data.model.Level
+import com.ecoalertum.android.core.ui.OutdatedBadge
 import com.ecoalertum.android.core.ui.SignInPrompt
 import com.ecoalertum.android.core.ui.outdatedText
 import com.ecoalertum.android.core.ui.rememberLastUpdatedFormatter
@@ -159,10 +160,14 @@ private fun HeroCard(hero: HeroUiModel, untilText: String?, onWhatToDo: () -> Un
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(R.string.home_hero_label, stringResource(hero.level.labelRes).uppercase(Locale.getDefault())),
-                style = MaterialTheme.typography.labelLarge,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.home_hero_label, stringResource(hero.level.labelRes).uppercase(Locale.getDefault())),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                // NFR1: saved alerts or warnings get the same neutral badge as the cards (F2).
+                if (hero.isOutdated) OutdatedBadge()
+            }
             Text(
                 text = hero.title ?: stringResource(R.string.home_hero_none),
                 style = MaterialTheme.typography.titleLarge,

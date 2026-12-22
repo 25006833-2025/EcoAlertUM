@@ -19,11 +19,11 @@ sealed interface HomeUiState {
         val weather: CardState<WeatherCard>,
         val flood: CardState<FloodCard>,
         val air: CardState<AirCard>,
-        /** Oldest update time of the cards that have data: the top bar "Updated" chip. */
+        /** Oldest update time of the cards (and alerts) that have data: the top bar "Updated" chip. */
         val updatedAt: Long?,
-        /** True when any card shows saved data: "Outdated" chip, banner and OUTDATED badges. */
+        /** True when any card or the alerts show saved data: "Outdated" chip, banner and OUTDATED badges. */
         val isOutdated: Boolean,
-        /** Oldest update time of the outdated cards: the banner's "last updated <time>". */
+        /** Oldest update time of the outdated cards and alerts: the banner's "last updated <time>". */
         val savedAt: Long?,
     ) : HomeUiState
 }
@@ -52,6 +52,11 @@ data class HeroUiModel(
     val untilMillis: Long?,
     /** Firestore alert document ID; null for MET warnings or no hazard. */
     val alertId: String? = null,
+    /**
+     * True when what the card is based on is saved, not live (NFR1): the alerts for [Kind.ALERT],
+     * the MET readings for [Kind.WEATHER_WARNING], either for [Kind.NONE] ("no alerts" may be old news).
+     */
+    val isOutdated: Boolean = false,
 ) {
     enum class Kind { ALERT, WEATHER_WARNING, NONE }
 }

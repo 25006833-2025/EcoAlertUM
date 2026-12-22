@@ -343,4 +343,56 @@ class HomeUiStateMapperTest {
         assertEquals("danger", hero.alertId)
     }
 
+    // --- F2: saved alerts count towards the outdated state -----------------------------------
+
+    @Test
+    fun cachedAlertsMarkTheBannerAndHeroEvenWhenReadingsAreFresh() {
+        val alertsSavedAt = NOW - 40 * MINUTE
+        val cachedAlerts = DataState.Success(listOf(alert("a", Level.WARNING, NOW - 50 * MINUTE)), true, alertsSavedAt)
+
+        val state = map(alerts = cachedAlerts) as HomeUiState.Content
+
+        assertTrue(state.isOutdated)
+        assertEquals(alertsSavedAt, state.savedAt)
+        assertEquals(alertsSavedAt, state.updatedAt)
+        assertEquals(HeroUiModel.Kind.ALERT, state.hero.kind)
+        assertTrue(state.hero.isOutdated)
+        assertFalse((state.air as CardState.Ready).isOutdated)
+    }
+
+    @Test
+    fun noAlertsFromTheCacheIsNotTrustedAsLive() {
+        val state = map(alerts = DataState.Success(emptyList(), isOutdated = true, lastUpdated = NOW - 20 * MINUTE))
+            as HomeUiState.Content
+
+        assertEquals(HeroUiModel.Kind.NONE, state.hero.kind)
+        assertTrue(state.hero.isOutdated)
+    }
+
+    @Test
+    fun alertsThatCannotBeReadMarkTheHeroWithoutATime() {
+        val state = map(alerts = DataState.Error("offline", reason = ErrorReason.NO_DATA_OFFLINE)) as HomeUiState.Content
+
+        assertTrue(state.isOutdated)
+        assertTrue(state.hero.isOutdated)
+        assertNull(state.savedAt)
+    }
+
+    @Test
+    fun weatherWarningHeroFollowsTheMetCardNotTheAlerts() {
+        val cachedRain = DataState.Success(listOf(warning(Level.ADVISORY, NOW - 10 * MINUTE, NOW + 60 * MINUTE)), true, NOW - 30 * MINUTE)
+
+        val state = map(rain = cachedRain) as HomeUiState.Content
+
+        assertEquals(HeroUiModel.Kind.WEATHER_WARNING, state.hero.kind)
+        assertTrue(state.hero.isOutdated)
+    }
+
+    @Test
+    fun freshAlertsAndReadingsLeaveTheHeroUnmarked() {
+        val state = map(alerts = fresh(listOf(alert("a", Level.WARNING, NOW)))) as HomeUiState.Content
+
+        assertFalse(state.hero.isOutdated)
+        assertFalse(state.isOutdated)
+    }
 }
