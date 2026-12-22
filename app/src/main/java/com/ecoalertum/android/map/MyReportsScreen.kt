@@ -46,12 +46,12 @@ import com.ecoalertum.android.R
 private val StatusVerifiedColor = Color(0xFF1F7A4A)
 private val StatusResolvedColor = Color(0xFF0F4C47)
 private val StatusRejectedColor = Color(0xFF9F1D14)
-private val StatusPendingColor = Color(0xFFB26A00)
+private val StatusPendingColor = Color(0xFF7A4A0B) // AmberInk: 7.5:1 contrast on white (was 0xFFB26A00, 4.2:1)
 
-private enum class MyReportsTab(val label: String) {
-    All("All"),
-    Active("Active"),
-    History("History"),
+private enum class MyReportsTab(@param:StringRes val label: Int) {
+    All(R.string.reports_tab_all),
+    Active(R.string.reports_tab_active),
+    History(R.string.reports_tab_history),
 }
 
 private fun isClosedStatus(status: String): Boolean {
@@ -139,7 +139,7 @@ fun MyReportsScreen(
                         FilterChip(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
-                            label = { Text(tab.label, fontWeight = FontWeight.SemiBold) },
+                            label = { Text(stringResource(tab.label), fontWeight = FontWeight.SemiBold) },
                             shape = RoundedCornerShape(14.dp),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -153,8 +153,8 @@ fun MyReportsScreen(
                 if (filteredList.isEmpty()) {
                     val emptyText = when (selectedTab) {
                         MyReportsTab.All -> stringResource(R.string.reports_empty)
-                        MyReportsTab.Active -> "No active reports."
-                        MyReportsTab.History -> "No resolved or rejected reports in history."
+                        MyReportsTab.Active -> stringResource(R.string.reports_empty_active)
+                        MyReportsTab.History -> stringResource(R.string.reports_empty_history)
                     }
                     Box(
                         modifier = Modifier

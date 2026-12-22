@@ -1,5 +1,7 @@
 package com.ecoalertum.android
 
+import com.ecoalertum.android.core.ui.AppLanguage
+import android.content.Context
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -31,6 +33,11 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) checkAlertsForNotifications()
         }
+
+    // FR6.3: on Android 12 and older, show the language picked with the EN | BM switch.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

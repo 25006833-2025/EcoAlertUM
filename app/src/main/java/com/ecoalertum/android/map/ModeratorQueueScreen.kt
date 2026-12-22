@@ -1,5 +1,6 @@
 package com.ecoalertum.android.map
 
+import com.ecoalertum.android.ui.theme.AlertAmber
 import android.text.format.DateUtils
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -55,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -67,20 +69,19 @@ import androidx.annotation.StringRes
 import com.ecoalertum.android.R
 
 // Design System Tokens
-private val PrimaryTeal = Color(0xFF0F4C47)
-private val TealTint = Color(0xFFE3F0EC)
-private val LeafGreen = Color(0xFF1F7A4A)
-private val AlertAmber = Color(0xFFF2A23A)
-private val DangerRed = Color(0xFF9F1D14)
-private val InkDark = Color(0xFF10201E)
-private val MutedText = Color(0xFF4A5B58)
-private val BorderLine = Color(0xFFDDE5E2)
-private val ScreenBg = Color(0xFFF4F7F5)
+private val PrimaryTeal @Composable get() = MaterialTheme.colorScheme.primary
+private val TealTint @Composable get() = MaterialTheme.colorScheme.primaryContainer
+private val LeafGreen @Composable get() = MaterialTheme.colorScheme.secondary
+private val DangerRed @Composable get() = MaterialTheme.colorScheme.error
+private val InkDark @Composable get() = MaterialTheme.colorScheme.onSurface
+private val MutedText @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val BorderLine @Composable get() = MaterialTheme.colorScheme.outlineVariant
+private val ScreenBg @Composable get() = MaterialTheme.colorScheme.background
 
-private enum class QueueFilter(val label: String) {
-    PENDING("Pending"),
-    VERIFIED("Verified"),
-    ALL("All Reports")
+private enum class QueueFilter(@param:StringRes val label: Int) {
+    PENDING(R.string.moderator_queue_pending),
+    VERIFIED(R.string.moderator_queue_verified),
+    ALL(R.string.moderator_queue_all),
 }
 
 private enum class HazardCategoryFilter(
@@ -120,6 +121,7 @@ fun ModeratorQueueScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     DisposableEffect(repository) {
         val registration = repository.getReportsStream(
@@ -129,7 +131,7 @@ fun ModeratorQueueScreen(
                 errorMessage = null
             },
             onError = { e ->
-                errorMessage = e.localizedMessage ?: "Failed to load reports"
+                errorMessage = e.localizedMessage ?: context.getString(R.string.moderator_error_loading)
                 isLoading = false
             }
         )
@@ -194,7 +196,10 @@ fun ModeratorQueueScreen(
                 onSuccess = { snackbarHostState.showSnackbar(successToast) },
                 onFailure = { err ->
                     snackbarHostState.showSnackbar(
-                        "Action failed: ${err.localizedMessage ?: "Check permissions"}"
+                        context.getString(
+                            R.string.moderator_action_failed,
+                            err.localizedMessage ?: context.getString(R.string.moderator_check_permissions),
+                        )
                     )
                 }
             )
@@ -213,10 +218,10 @@ fun ModeratorQueueScreen(
                         pendingAction = null
                         handleStatusChange(action.report, action.newStatus, action.successToast)
                     }
-                ) { Text("Confirm") }
+                ) { Text(stringResource(R.string.moderator_confirm)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingAction = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingAction = null }) { Text(stringResource(R.string.reports_cancel)) }
             },
         )
     }
@@ -253,14 +258,14 @@ fun ModeratorQueueScreen(
                         onClick = { selectedFilter = filter },
                         label = {
                             Text(
-                                text = "${filter.label} ($count)",
+                                text = "${stringResource(filter.label)} ($count)",
                                 fontWeight = FontWeight.SemiBold
                             )
                         },
                         shape = RoundedCornerShape(14.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = PrimaryTeal,
-                            selectedLabelColor = Color.White,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                             containerColor = TealTint,
                             labelColor = PrimaryTeal
                         ),
@@ -292,7 +297,7 @@ fun ModeratorQueueScreen(
 
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = PrimaryTeal,
-                            selectedLabelColor = Color.White,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                             containerColor = TealTint,
                             labelColor = PrimaryTeal
                         )
@@ -311,7 +316,7 @@ fun ModeratorQueueScreen(
                 errorMessage != null -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = errorMessage ?: "Error loading queue",
+                            text = errorMessage ?: stringResource(R.string.moderator_error_loading),
                             color = DangerRed,
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -320,7 +325,7 @@ fun ModeratorQueueScreen(
                 filteredReports.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = "No reports match the selected filters.",
+                            text = stringResource(R.string.moderator_empty),
                             color = MutedText,
                             style = MaterialTheme.typography.bodyLarge
                         )
@@ -337,24 +342,24 @@ fun ModeratorQueueScreen(
                                 report = report,
                                 isBusy = updatingReportId == report.id,
                                 onVerify = {
-                                    handleStatusChange(report, "verified", "Report verified & published to map")
+                                    handleStatusChange(report, "verified", context.getString(R.string.moderator_verified_toast))
                                 },
                                 onResolve = {
                                     pendingAction = PendingAction(
                                         report = report,
                                         newStatus = "resolved",
-                                        title = "Mark as resolved?",
-                                        message = "This hazard will be marked as resolved.",
-                                        successToast = "Hazard marked as resolved",
+                                        title = context.getString(R.string.moderator_resolve_title),
+                                        message = context.getString(R.string.moderator_resolve_body),
+                                        successToast = context.getString(R.string.moderator_resolved_toast),
                                     )
                                 },
                                 onReject = {
                                     pendingAction = PendingAction(
                                         report = report,
                                         newStatus = "rejected",
-                                        title = "Reject this report?",
-                                        message = "The report will be rejected and will not be shown on the map.",
-                                        successToast = "Report rejected",
+                                        title = context.getString(R.string.moderator_reject_title),
+                                        message = context.getString(R.string.moderator_reject_body),
+                                        successToast = context.getString(R.string.moderator_rejected_toast),
                                     )
                                 }
                             )
@@ -382,12 +387,13 @@ private fun ModeratorReportCard(
 
     val statusLower = report.status.lowercase()
     val (badgeBg, badgeText, statusLabel) = when (statusLower) {
-        "verified" -> Triple(LeafGreen.copy(alpha = 0.14f), LeafGreen, "Verified")
-        "resolved" -> Triple(PrimaryTeal.copy(alpha = 0.14f), PrimaryTeal, "Resolved")
-        "rejected" -> Triple(DangerRed.copy(alpha = 0.14f), DangerRed, "Rejected")
-        else -> Triple(AlertAmber.copy(alpha = 0.22f), InkDark, "Unverified")
+        "verified" -> Triple(LeafGreen.copy(alpha = 0.14f), LeafGreen, stringResource(R.string.reports_status_verified))
+        "resolved" -> Triple(PrimaryTeal.copy(alpha = 0.14f), PrimaryTeal, stringResource(R.string.reports_status_resolved))
+        "rejected" -> Triple(DangerRed.copy(alpha = 0.14f), DangerRed, stringResource(R.string.reports_status_rejected))
+        else -> Triple(AlertAmber.copy(alpha = 0.22f), InkDark, stringResource(R.string.reports_status_unverified))
     }
 
+    val justNow = stringResource(R.string.reports_time_now)
     val timeAgo = remember(report.createdAt) {
         val millis = when (val timestamp = report.createdAt) {
             is com.google.firebase.Timestamp -> timestamp.toDate().time
@@ -401,12 +407,12 @@ private fun ModeratorReportCard(
                 System.currentTimeMillis(),
                 DateUtils.MINUTE_IN_MILLIS
             ).toString()
-        } ?: "Just now"
+        } ?: justNow
     }
 
     Card(
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         border = BorderStroke(1.dp, BorderLine),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -450,7 +456,7 @@ private fun ModeratorReportCard(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "${report.locationLabel.ifBlank { "UM Campus" }} • $timeAgo",
+                    text = "${report.locationLabel.ifBlank { stringResource(R.string.reports_um_campus) }} • $timeAgo",
                     style = MaterialTheme.typography.bodySmall,
                     color = MutedText
                 )
@@ -461,7 +467,7 @@ private fun ModeratorReportCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Original report",
+                    text = stringResource(R.string.moderator_original_report),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MutedText
@@ -505,7 +511,7 @@ private fun ModeratorReportCard(
                     ) {
                         Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Verify & Publish", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.moderator_verify), fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -526,7 +532,7 @@ private fun ModeratorReportCard(
                         ) {
                             Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Resolve", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.moderator_resolve), fontWeight = FontWeight.SemiBold)
                         }
                     }
 
@@ -543,7 +549,7 @@ private fun ModeratorReportCard(
                         ) {
                             Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Reject", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.moderator_reject), fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -578,7 +584,7 @@ private fun ReportEvidencePhoto(path: String) {
     ) {
         when {
             failed -> Text(
-                text = "Photo unavailable",
+                text = stringResource(R.string.moderator_photo_unavailable),
                 color = MutedText,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -589,7 +595,7 @@ private fun ReportEvidencePhoto(path: String) {
             )
             else -> AsyncImage(
                 model = url,
-                contentDescription = "Hazard evidence photo",
+                contentDescription = stringResource(R.string.reports_photo_preview),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -620,8 +626,8 @@ private fun ReportAiSummary(
         ?.labelRes
         ?.let { stringResource(it) }
         ?: when (report.aiCategory) {
-            "custom" -> "Other Hazard"
-            null -> "Unknown"
+            "custom" -> stringResource(R.string.moderator_other_hazard)
+            null -> stringResource(R.string.moderator_unknown)
             else -> report.aiCategory
         }
 
@@ -652,7 +658,7 @@ private fun ReportAiSummary(
             when {
                 isCompleted -> {
                     Text(
-                        text = "AI-generated summary",
+                        text = stringResource(R.string.moderator_ai_summary),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = PrimaryTeal
@@ -665,7 +671,7 @@ private fun ReportAiSummary(
                     )
 
                     Text(
-                        text = "Suggested category: $aiCategoryLabel",
+                        text = stringResource(R.string.moderator_ai_category, aiCategoryLabel),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = PrimaryTeal
@@ -677,17 +683,14 @@ private fun ReportAiSummary(
                         }
                         ?.let { confidence ->
                             Text(
-                                text = "AI-estimated category confidence: " +
-                                        "${(confidence * 100).toInt()}%",
+                                text = stringResource(R.string.moderator_ai_confidence, (confidence * 100).toInt()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MutedText
                             )
                         }
 
                     Text(
-                        text = "AI suggestion only. " +
-                                "Review the original report and evidence " +
-                                "before making a moderation decision.",
+                        text = stringResource(R.string.moderator_ai_note),
                         style = MaterialTheme.typography.labelSmall,
                         color = MutedText
                     )
@@ -695,7 +698,7 @@ private fun ReportAiSummary(
 
                 isFallback -> {
                     Text(
-                        text = "Manual review required",
+                        text = stringResource(R.string.moderator_manual_review),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = InkDark
@@ -704,8 +707,7 @@ private fun ReportAiSummary(
                     Text(
                         text = report.aiSummary
                             ?.takeIf { it.isNotBlank() }
-                            ?: "AI classification is unavailable. " +
-                            "Please review the original report manually.",
+                            ?: stringResource(R.string.moderator_ai_unavailable),
                         style = MaterialTheme.typography.bodySmall,
                         color = MutedText
                     )
@@ -723,7 +725,7 @@ private fun ReportAiSummary(
                         )
 
                         Text(
-                            text = "AI processing in progress...",
+                            text = stringResource(R.string.moderator_ai_processing),
                             style = MaterialTheme.typography.bodySmall,
                             color = MutedText
                         )
@@ -732,16 +734,14 @@ private fun ReportAiSummary(
 
                 else -> {
                     Text(
-                        text = "AI summary not available",
+                        text = stringResource(R.string.moderator_ai_none),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MutedText
                     )
 
                     Text(
-                        text = "AI processing may be pending, or this " +
-                                "report may not have been processed. " +
-                                "Manual review is available.",
+                        text = stringResource(R.string.moderator_ai_none_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MutedText
                     )

@@ -1,0 +1,16 @@
+<resources>
+    <!-- Emergency contacts (Module 6: FR6.2) -->
+    <string name="emergency_intro">Tekan nombor untuk membuka pendail telefon anda. Panggilan hanya bermula apabila anda menekan butang panggil di sana.</string>
+    <string name="emergency_empty">Tiada hubungan kecemasan tersedia.</string>
+    <string name="emergency_call">Panggil %1$s</string>
+    <string name="emergency_call_description">Panggil %1$s di %2$s</string>
+    <string name="emergency_open_24h">Dibuka 24 jam</string>
+    <string name="emergency_hours">Waktu: %1$s</string>
+    <string name="emergency_no_dialer">Tiada aplikasi telefon dalam peranti ini.</string>
+    <string name="emergency_category_campus_security">KESELAMATAN KAMPUS</string>
+    <string name="emergency_category_medical">PERUBATAN</string>
+    <string name="emergency_category_fire_rescue">BOMBA DAN PENYELAMAT</string>
+    <string name="emergency_category_police">POLIS DAN AMBULANS</string>
+    <string name="emergency_category_civil_defence">PERTAHANAN AWAM</string>
+    <string name="emergency_category_facilities">FASILITI</string>
+</resources>

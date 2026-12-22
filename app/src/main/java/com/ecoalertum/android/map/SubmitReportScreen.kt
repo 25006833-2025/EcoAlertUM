@@ -298,8 +298,8 @@ fun SubmitReportScreen(
             OutlinedTextField(
                 value = customCategory,
                 onValueChange = { customCategory = it },
-                label = { Text("Custom hazard type") },
-                placeholder = { Text("e.g., Traffic jammed") },
+                label = { Text(stringResource(R.string.reports_custom_type)) },
+                placeholder = { Text(stringResource(R.string.reports_custom_type_hint)) },
                 singleLine = true,
                 shape = RoundedCornerShape(FieldCornerRadius),
                 modifier = Modifier.fillMaxWidth(),
@@ -330,7 +330,7 @@ fun SubmitReportScreen(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("GPS", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.reports_use_gps), style = MaterialTheme.typography.labelLarge)
                 }
                 OutlinedButton(
                     onClick = { showPinDialog = true },
@@ -342,7 +342,7 @@ fun SubmitReportScreen(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Pin on Map", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.reports_pin_on_map), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -383,7 +383,7 @@ fun SubmitReportScreen(
                             LocationStatus.Found ->
                                 if (point != null) {
                                     if (isManualLocation) {
-                                        "Pinned: ${"%.5f".format(point.latitude)}, ${"%.5f".format(point.longitude)}"
+                                        stringResource(R.string.reports_pinned, point.latitude, point.longitude)
                                     } else {
                                         stringResource(
                                             R.string.reports_location_found,
@@ -603,11 +603,11 @@ private fun ManualPinLocationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pin Hazard Location") },
+        title = { Text(stringResource(R.string.reports_pin_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Tap on the map to choose where the hazard is located.",
+                    text = stringResource(R.string.reports_pin_body),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Box(
@@ -622,12 +622,12 @@ private fun ManualPinLocationDialog(
                     ) {
                         Marker(
                             state = markerState,
-                            title = "Selected Location",
+                            title = stringResource(R.string.reports_pin_selected),
                         )
                     }
                 }
                 Text(
-                    text = "Pinned: ${"%.5f".format(selectedLatLng.latitude)}, ${"%.5f".format(selectedLatLng.longitude)}",
+                    text = stringResource(R.string.reports_pinned, selectedLatLng.latitude, selectedLatLng.longitude),
                     style = MaterialTheme.typography.labelMedium,
                 )
             }
@@ -638,12 +638,12 @@ private fun ManualPinLocationDialog(
                     onConfirmLocation(GeoPoint(selectedLatLng.latitude, selectedLatLng.longitude))
                 },
             ) {
-                Text("Confirm Pin")
+                Text(stringResource(R.string.reports_pin_confirm))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.reports_cancel))
             }
         },
     )

@@ -1,0 +1,35 @@
+<resources>
+    <!-- Home dashboard (Module 1) -->
+    <string name="home_level_normal">Normal</string>
+    <string name="home_level_advisory">Nasihat</string>
+    <string name="home_level_warning">Amaran</string>
+    <string name="home_level_danger">Bahaya</string>
+    <string name="home_chip_updated">Dikemas kini %1$s</string>
+    <string name="home_hero_label">SEKARANG · %1$s</string>
+    <string name="home_hero_area">KL termasuk kampus UM</string>
+    <string name="home_hero_area_until">KL termasuk kampus UM · sehingga %1$s</string>
+    <string name="home_hero_none">Tiada amaran aktif atau amaran cuaca</string>
+    <string name="home_what_to_do">Apa perlu dibuat</string>
+    <string name="home_card_weather">Cuaca</string>
+    <string name="home_card_flood">Paras banjir</string>
+    <string name="home_card_air">Kualiti udara</string>
+    <string name="home_card_updated">%1$s · Dikemas kini %2$s</string>
+    <string name="home_card_saved">%1$s · Kali terakhir dikemas kini %2$s</string>
+    <string name="home_card_source_only">%1$s</string>
+    <string name="home_card_loading">Memuatkan…</string>
+    <string name="home_card_unavailable">Tiada data</string>
+    <string name="home_weather_no_warning">Tiada amaran MET berkuat kuasa</string>
+    <string name="home_flood_value">%1$s m</string>
+    <string name="home_air_value">IPU %1$d</string>
+    <string name="home_air_good">Baik</string>
+    <string name="home_air_moderate">Sederhana</string>
+    <string name="home_air_unhealthy">Tidak sihat</string>
+    <string name="home_air_very_unhealthy">Sangat tidak sihat</string>
+    <string name="home_air_hazardous">Berbahaya</string>
+    <string name="home_explain">Terangkan dengan pembantu</string>
+    <string name="home_banner_title">Menunjukkan data terakhir yang disimpan</string>
+    <string name="home_retry">Cuba lagi</string>
+    <string name="home_loading">Memuatkan bacaan terkini…</string>
+    <string name="home_error_title">Tidak dapat memuatkan data bahaya</string>
+    <string name="home_error_body">Semak sambungan anda dan cuba lagi.</string>
+</resources>

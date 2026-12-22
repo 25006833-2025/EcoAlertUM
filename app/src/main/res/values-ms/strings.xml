@@ -1,0 +1,44 @@
+<resources>
+    <string name="app_name">EcoAlert UM</string>
+    <!-- Bottom navigation tabs -->
+    <string name="tab_home">Utama</string>
+    <string name="tab_alerts">Amaran</string>
+    <string name="tab_map">Peta</string>
+    <string name="tab_assistant">Pembantu</string>
+    <string name="tab_learn">Belajar</string>
+    <!-- Top bar -->
+    <string name="nav_back">Kembali</string>
+    <!-- Side menu -->
+    <string name="menu_open">Buka menu</string>
+    <string name="menu_close">Tutup menu</string>
+    <string name="menu_placeholder_name">Nama pelajar</string>
+    <string name="menu_section_my_stuff">MILIK SAYA</string>
+    <string name="menu_section_settings">TETAPAN</string>
+    <string name="menu_section_help">BANTUAN</string>
+    <string name="menu_progress">Kemajuan &amp; lencana saya</string>
+    <string name="menu_my_reports">Laporan bahaya saya</string>
+    <string name="menu_alert_history">Sejarah amaran</string>
+    <string name="menu_alert_preferences">Tetapan amaran</string>
+    <string name="menu_language">Bahasa</string>
+    <string name="menu_emergency_contacts">Hubungan kecemasan</string>
+    <string name="menu_about">Perihal &amp; sumber data</string>
+    <string name="menu_moderator_queue">Barisan moderator</string>
+    <string name="menu_log_out">Log keluar</string>
+    <string name="menu_language_switch">Tukar bahasa ke %1$s</string>
+    <!-- About & data sources -->
+    <string name="about_tagline">Amaran bahaya kampus dan pelajaran keselamatan iklim untuk pelajar Universiti Malaya (SDG 13.3).</string>
+    <string name="about_version">Versi %1$s</string>
+    <string name="about_sources_title">Sumber data</string>
+    <string name="about_source_met">MET Malaysia</string>
+    <string name="about_source_met_detail">Ramalan dan amaran cuaca untuk Kuala Lumpur, daripada API terbuka kerajaan (data.gov.my). Amaran dipaparkan sebaik sahaja MET mengeluarkannya.</string>
+    <string name="about_source_jps">Public InfoBanjir (JPS)</string>
+    <string name="about_source_jps_detail">Paras Sungai Klang berhampiran UM dan tolok hujan di kampus. Dikemas kini lebih kurang setiap 15 minit.</string>
+    <string name="about_source_doe">DOE APIMS</string>
+    <string name="about_source_doe_detail">Indeks Pencemar Udara dari stesen Petaling Jaya, yang paling dekat dengan UM. Dikemas kini setiap jam.</string>
+    <string name="about_source_reports">Laporan pelajar</string>
+    <string name="about_source_reports_detail">Bahaya yang dilaporkan oleh pelajar UM. Laporan hanya dipaparkan di peta selepas disahkan oleh moderator.</string>
+    <string name="about_ai_title">Tentang pembantu AI</string>
+    <string name="about_ai_body">Pembantu menerangkan amaran dalam bahasa mudah menggunakan data rasmi di atas dan panduan keselamatan UM yang diluluskan sahaja. Ia boleh tersilap, jadi sentiasa ikut arahan rasmi. Dalam kecemasan, hubungi 999.</string>
+    <string name="about_disclaimer_title">Sila ambil perhatian</string>
+    <string name="about_disclaimer_body">EcoAlert UM ialah projek pelajar untuk WIA2007 Pembangunan Aplikasi Mudah Alih. Ia bukan perkhidmatan rasmi Universiti Malaya atau kerajaan Malaysia.</string>
+</resources>
