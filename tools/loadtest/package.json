@@ -1,0 +1,26 @@
+{
+  "name": "ecoalertum-loadtest",
+  "private": true,
+  "description": "NFR2 load test: simulated students opening the app (sign in, then read alerts, hazard readings and source status).",
+  "type": "module",
+  "scripts": {
+    "seed:emulator": "tsx src/seedEmulator.ts",
+    "accounts": "tsx src/accounts.ts",
+    "run": "tsx src/run.ts",
+    "ai": "tsx src/ai.ts",
+    "test": "tsx --test src/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0"
+  }
+}

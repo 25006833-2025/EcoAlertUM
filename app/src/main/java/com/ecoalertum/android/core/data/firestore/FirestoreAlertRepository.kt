@@ -4,6 +4,7 @@ import com.ecoalertum.android.core.data.freshness.AlertState
 import com.ecoalertum.android.core.data.freshness.HazardState
 import com.ecoalertum.android.core.data.freshness.InMemorySyncTimeStore
 import com.ecoalertum.android.core.data.freshness.SyncTimeStore
+import com.ecoalertum.android.core.data.freshness.expiryTicks
 import com.ecoalertum.android.core.data.model.Alert
 import com.ecoalertum.android.core.data.model.HazardType
 import com.ecoalertum.android.core.data.repository.AlertRepository
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 
 /**
@@ -25,6 +27,8 @@ import kotlinx.coroutines.flow.onStart
  * several stored types (rain = rainfall + weather_warning), and this avoids a composite index.
  * Each list confirmed by the server is recorded in [syncTimes], so alerts served from the offline
  * cache can say when they were last updated, even after a restart.
+ * Alerts past `expiresAt` are shown as expired even when the backend's change hasn't arrived,
+ * e.g. offline (NFR1, see [AlertState.expireLocally]).
  */
 class FirestoreAlertRepository internal constructor(
     private val alerts: Flow<Listened<Alert>>,
@@ -57,17 +61,25 @@ class FirestoreAlertRepository internal constructor(
             .onStart { emit(DataState.Loading) }
             .distinctUntilChanged()
 
-    private fun live(type: HazardType?): Flow<DataState<List<Alert>>> = alerts.map { listened ->
-        if (listened.error == null && !listened.fromCache) syncTimes.markSynced(SYNC_KEY, nowMillis())
-        AlertState.of(
-            type = type,
-            alerts = listened.items.orEmpty(),
-            lastSyncedAt = syncTimes.lastSyncedAt(SYNC_KEY),
-            errorMessage = listened.error?.message,
-            errorReason = listened.error?.reason ?: ErrorReason.READ_FAILED,
-            fromCache = listened.fromCache,
-        )
-    }
+    @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest
+    private fun live(type: HazardType?): Flow<DataState<List<Alert>>> = alerts
+        .onEach { listened ->
+            if (listened.error == null && !listened.fromCache) syncTimes.markSynced(SYNC_KEY, nowMillis())
+        }
+        .flatMapLatest { listened ->
+            val items = listened.items.orEmpty()
+            expiryTicks(items, nowMillis).map { now ->
+                AlertState.of(
+                    type = type,
+                    alerts = items,
+                    lastSyncedAt = syncTimes.lastSyncedAt(SYNC_KEY),
+                    errorMessage = listened.error?.message,
+                    errorReason = listened.error?.reason ?: ErrorReason.READ_FAILED,
+                    fromCache = listened.fromCache,
+                    nowMillis = now,
+                )
+            }
+        }
 
     private companion object {
         const val SYNC_KEY = "alerts"

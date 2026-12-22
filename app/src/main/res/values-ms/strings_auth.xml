@@ -38,4 +38,7 @@
     <string name="auth_error_too_many_requests">Terlalu banyak cubaan. Tunggu beberapa minit dan cuba lagi.</string>
     <string name="auth_error_network">Tiada sambungan internet. Semak rangkaian anda dan cuba lagi.</string>
     <string name="auth_error_unknown">Ada masalah berlaku. Sila cuba lagi.</string>
+
+    <!-- NFR1: link on the login screen and title of the signed-out contacts screen. Confirm with a BM speaker. -->
+    <string name="auth_emergency_contacts">Talian kecemasan</string>
 </resources>

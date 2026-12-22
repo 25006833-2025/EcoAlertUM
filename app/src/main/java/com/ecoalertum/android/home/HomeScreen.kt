@@ -1,6 +1,5 @@
 package com.ecoalertum.android.home
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -30,7 +28,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,9 +37,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ecoalertum.android.R
 import com.ecoalertum.android.core.data.model.Level
+import com.ecoalertum.android.core.data.model.Source
+import com.ecoalertum.android.core.data.repository.OutdatedReason
+import com.ecoalertum.android.core.ui.OutdatedBadge
 import com.ecoalertum.android.core.ui.SignInPrompt
 import com.ecoalertum.android.core.ui.outdatedText
-import java.util.Date
+import com.ecoalertum.android.core.ui.rememberLastUpdatedFormatter
 import java.util.Locale
 
 /** Home dashboard (Module 1, FR1.1–1.3). */
@@ -104,7 +104,8 @@ private fun Dashboard(
     onExplain: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val formatTime = rememberTimeFormatter()
+    // One time format everywhere: "10:42" today, "23 Oct, 10:42" otherwise (same as the outdated label).
+    val formatTime = rememberLastUpdatedFormatter()
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -113,7 +114,7 @@ private fun Dashboard(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.isOutdated) {
-            OutdatedBanner(savedAt = state.savedAt, onRetry = onRetry)
+            OutdatedBanner(savedAt = state.savedAt, reason = state.bannerReason, onRetry = onRetry)
         }
         HeroCard(state.hero, untilText = state.hero.untilMillis?.let(formatTime), onWhatToDo = onWhatToDo)
 
@@ -161,10 +162,14 @@ private fun HeroCard(hero: HeroUiModel, untilText: String?, onWhatToDo: () -> Un
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(R.string.home_hero_label, stringResource(hero.level.labelRes).uppercase(Locale.getDefault())),
-                style = MaterialTheme.typography.labelLarge,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.home_hero_label, stringResource(hero.level.labelRes).uppercase(Locale.getDefault())),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                // NFR1: saved alerts or warnings get the same neutral badge as the cards (F2).
+                if (hero.isOutdated) OutdatedBadge()
+            }
             Text(
                 text = hero.title ?: stringResource(R.string.home_hero_none),
                 style = MaterialTheme.typography.titleLarge,
@@ -186,9 +191,10 @@ private fun HeroCard(hero: HeroUiModel, untilText: String?, onWhatToDo: () -> Un
     }
 }
 
-/** Dashed banner shown while any card shows saved data (NFR1). */
+/** Dashed banner shown while any card shows saved data (NFR1), with why when known (F4). */
 @Composable
-private fun OutdatedBanner(savedAt: Long?, onRetry: () -> Unit) {
+private fun OutdatedBanner(savedAt: Long?, reason: OutdatedReason?, onRetry: () -> Unit) {
+    val formatTime = rememberLastUpdatedFormatter()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -198,6 +204,9 @@ private fun OutdatedBanner(savedAt: Long?, onRetry: () -> Unit) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(stringResource(R.string.home_banner_title), style = MaterialTheme.typography.titleSmall)
+            reasonLines(reason, formatTime).forEach { line ->
+                Text(line, style = MaterialTheme.typography.bodySmall)
+            }
             Text(
                 text = outdatedText(savedAt), // same wording as the Alerts screens (NFR1)
                 style = MaterialTheme.typography.bodySmall,
@@ -207,6 +216,25 @@ private fun OutdatedBanner(savedAt: Long?, onRetry: () -> Unit) {
         TextButton(onClick = onRetry) { Text(stringResource(R.string.home_retry)) }
     }
 }
+
+/** "You're offline", or one "<Source> not responding since <time>" line per source. */
+@Composable
+private fun reasonLines(reason: OutdatedReason?, formatTime: (Long) -> String): List<String> = when (reason) {
+    null -> emptyList()
+    OutdatedReason.Offline -> listOf(stringResource(R.string.home_banner_offline))
+    is OutdatedReason.SourcesDown -> reason.sources.map { down ->
+        val name = stringResource(down.source.nameRes)
+        down.since?.let { stringResource(R.string.home_banner_source_down_since, name, formatTime(it)) }
+            ?: stringResource(R.string.home_banner_source_down, name)
+    }
+}
+
+private val Source.nameRes: Int
+    get() = when (this) {
+        Source.MET -> R.string.home_source_met
+        Source.INFOBANJIR -> R.string.home_source_infobanjir
+        Source.DOE -> R.string.home_source_doe
+    }
 
 @Composable
 private fun <T> HazardCardFor(
@@ -239,17 +267,6 @@ private fun CenteredMessage(modifier: Modifier, content: @Composable () -> Unit)
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         content()
-    }
-}
-
-/** Formats epoch millis as a time of day in the device's 12/24-hour style, e.g. "2:30 pm". */
-@Composable
-internal fun rememberTimeFormatter(): (Long) -> String {
-    val context = LocalContext.current
-    return remember(context) {
-        val format = DateFormat.getTimeFormat(context)
-        val formatter: (Long) -> String = { millis -> format.format(Date(millis)) }
-        formatter
     }
 }
 
@@ -289,6 +306,7 @@ private fun HomeOutdatedPreview() {
                 updatedAt = now - 5_400_000,
                 isOutdated = true,
                 savedAt = now - 5_400_000,
+                bannerReason = OutdatedReason.SourcesDown(listOf(OutdatedReason.SourceDown(Source.INFOBANJIR, now - 5_400_000))),
             ),
             onRetry = {},
             onWhatToDo = {},

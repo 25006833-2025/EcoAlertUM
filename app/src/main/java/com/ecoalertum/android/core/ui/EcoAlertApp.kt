@@ -147,7 +147,7 @@ fun EcoAlertApp(
                             }
                         },
                         actions = {
-                            // Home shows its "Updated" / "Offline" chip here.
+                            // Home shows its "Updated" / "Outdated" chip here.
                             backStackEntry?.let { entry ->
                                 if (entry.destination.route == Routes.HOME) HomeTopBarStatus(entry)
                             }

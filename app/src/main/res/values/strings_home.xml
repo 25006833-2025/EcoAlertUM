@@ -1,5 +1,6 @@
 <resources>
-    <!-- Home dashboard (Module 1) -->
+    <!-- Home dashboard (Module 1). Wording rules: "Outdated" (never "Stale" or "Offline") for saved data;
+         words after " · " start lower case; times come from rememberLastUpdatedFormatter. -->
 
     <!-- Level words: always shown next to a level colour -->
     <string name="home_level_normal">Normal</string>
@@ -12,8 +13,8 @@
 
     <!-- Hero card -->
     <string name="home_hero_label">RIGHT NOW · %1$s</string>
-    <string name="home_hero_area">KL incl. UM campus</string>
-    <string name="home_hero_area_until">KL incl. UM campus · until %1$s</string>
+    <string name="home_hero_area">KL, including UM campus</string>
+    <string name="home_hero_area_until">KL, including UM campus · until %1$s</string>
     <string name="home_hero_none">No active alerts or weather warnings</string>
     <string name="home_what_to_do">What to do</string>
 
@@ -24,11 +25,11 @@
     <string name="home_source_met" translatable="false">MET Malaysia</string>
     <string name="home_source_infobanjir" translatable="false">Public InfoBanjir</string>
     <string name="home_source_doe" translatable="false">DOE APIMS</string>
-    <string name="home_card_updated">%1$s · Updated %2$s</string>
-    <string name="home_card_saved">%1$s · Last updated %2$s</string>
+    <string name="home_card_updated">%1$s · updated %2$s</string>
+    <string name="home_card_saved">%1$s · last updated %2$s</string>
     <string name="home_card_source_only">%1$s</string>
     <string name="home_card_loading">Loading…</string>
-    <string name="home_card_unavailable">No data available</string>
+    <string name="home_card_unavailable">No reading available right now</string>
     <string name="home_weather_no_warning">No MET warning in effect</string>
     <string name="home_flood_value">%1$s m</string>
     <string name="home_air_value">API %1$d</string>
@@ -38,10 +39,14 @@
     <string name="home_air_very_unhealthy">Very unhealthy</string>
     <string name="home_air_hazardous">Hazardous</string>
 
-    <string name="home_explain">Explain with assistant</string>
+    <string name="home_explain">Explain with AI</string>
 
     <!-- Outdated banner (NFR1) -->
     <string name="home_banner_title">Showing last saved data</string>
+    <!-- Why (F4): the phone can't reach the server, or a source has stopped updating. -->
+    <string name="home_banner_offline">You\'re offline</string>
+    <string name="home_banner_source_down_since">%1$s not responding since %2$s</string>
+    <string name="home_banner_source_down">%1$s not responding</string>
     <string name="home_retry">Retry</string>
 
     <!-- Whole-screen states -->

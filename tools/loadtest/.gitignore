@@ -1,0 +1,4 @@
+node_modules/
+# Production Firebase config and service account: never commit.
+.env.loadtest.local
+*.serviceAccount.json

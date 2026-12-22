@@ -4,6 +4,7 @@ import com.ecoalertum.android.core.data.TestData.MINUTE
 import com.ecoalertum.android.core.data.TestData.NOW
 import com.ecoalertum.android.core.data.freshness.InMemorySyncTimeStore
 import com.ecoalertum.android.core.data.model.Alert
+import com.ecoalertum.android.core.data.model.AlertStatus
 import com.ecoalertum.android.core.data.model.HazardReading
 import com.ecoalertum.android.core.data.model.HazardType
 import com.ecoalertum.android.core.data.model.ReadingType
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -170,5 +172,29 @@ class FirestoreRepositoriesTest {
 
         val error = collect(repository.observeAlerts()).last() as DataState.Error
         assertEquals(ErrorReason.NOT_SIGNED_IN, error.reason)
+    }
+
+    @Test
+    fun cachedAlertPastItsEndTimeIsShownAsExpired() = runTest {
+        // Offline: the backend expired it, but the phone only has the old "active" copy.
+        alerts.value = Listened(listOf(alert.copy(expiresAt = NOW - MINUTE)), fromCache = true)
+        val repository = FirestoreAlertRepository(alerts, signedIn, InMemorySyncTimeStore(), nowMillis = { NOW })
+
+        val cached = collect(repository.observeAlerts()).last() as DataState.Success
+        assertEquals(AlertStatus.EXPIRED, cached.data.single().status)
+        assertTrue(cached.isOutdated)
+    }
+
+    @Test
+    fun openScreenMovesTheAlertToExpiredWhenItsTimeComes() = runTest {
+        alerts.value = Listened(listOf(alert.copy(expiresAt = NOW + 10 * MINUTE)), fromCache = true)
+        val repository = FirestoreAlertRepository(
+            alerts, signedIn, InMemorySyncTimeStore(), nowMillis = { NOW + testScheduler.currentTime },
+        )
+        val states = collect(repository.observeAlerts())
+
+        assertEquals(AlertStatus.ACTIVE, (states.last() as DataState.Success).data.single().status)
+        advanceTimeBy(10 * MINUTE + 1)
+        assertEquals(AlertStatus.EXPIRED, (states.last() as DataState.Success).data.single().status)
     }
 }

@@ -177,3 +177,17 @@ The app also checks the domain at sign-up, so users get a clear error message. T
 
 - **Report verification** moves from team members to a UM unit such as **JPPHB**. Their staff would get the `moderator` role, and the login pattern would be widened to `@um.edu.my` for them.
 - **Emergency contacts** would be maintained by the same unit or by UM Security, using the `admin` role.
+
+## 8. Non-functional requirements
+
+Wording from the project proposal (to confirm against the final proposal text).
+
+| ID | Area | Requirement | How we check it |
+|---|---|---|---|
+| **NFR1** | Reliability | When the network or an official data source is unavailable, the app shall keep showing the last saved hazard data and alerts, clearly labelled as outdated with the time they were last updated, and shall never crash or show a raw error. Emergency contacts shall open with no signal and without login. | Manual failure test: [testing/nfr1-offline.md](testing/nfr1-offline.md), plus unit tests on the `DataState` mapping. |
+| **NFR2** | Performance | The app shall load the Home dashboard and active alerts within 3 seconds with 50 concurrent users, and continue to deliver its expected functions with up to 100 concurrent users. | Load test: [testing/nfr2-load-test.md](testing/nfr2-load-test.md). Pass mark: **p95 under 3 s** at 50 users for the Home and alert reads, and a high success rate at 100 users. |
+
+**How the design meets them.**
+
+- **NFR1:** two cache layers (decision 5). The backend keeps the last good readings in Firestore when a source fails, and the phone keeps the last-read documents in the Firestore offline cache. Every screen with hazard data shows the same "Outdated · last updated <time>" label (`core/ui/FreshnessUi.kt`). Emergency contacts are bundled in the app.
+- **NFR2:** students only read from Firestore, which scales on its own. The heavy work (fetching sources, running rules) happens once in a scheduled function, not once per student. The app reads a few small collections on open: active alerts, the latest readings and source status.

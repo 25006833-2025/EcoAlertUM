@@ -3,10 +3,12 @@ package com.ecoalertum.android.core.data.freshness
 import com.ecoalertum.android.core.data.TestData.MINUTE
 import com.ecoalertum.android.core.data.TestData.NOW
 import com.ecoalertum.android.core.data.model.Alert
+import com.ecoalertum.android.core.data.model.AlertStatus
 import com.ecoalertum.android.core.data.model.HazardType
 import com.ecoalertum.android.core.data.model.ReadingType
 import com.ecoalertum.android.core.data.repository.DataState
 import com.ecoalertum.android.core.data.repository.ErrorReason
+import com.ecoalertum.android.core.data.repository.OutdatedReason
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -81,5 +83,61 @@ class AlertStateTest {
         val error = AlertState.of(null, listOf(flood), synced, "PERMISSION_DENIED", ErrorReason.NOT_SIGNED_IN) as DataState.Error
 
         assertEquals(ErrorReason.NOT_SIGNED_IN, error.reason)
+    }
+
+    // --- F1: alerts past expiresAt (NFR1, offline phones never get the backend's change) ------
+
+    private fun active(id: String, expiresAt: Long) =
+        Alert(id = id, hazardType = ReadingType.FLOOD_LEVEL, issuedAt = NOW - 60 * MINUTE, expiresAt = expiresAt)
+
+    @Test
+    fun activeAlertPastExpiryIsShownAsExpired() {
+        val alerts = listOf(active("past", NOW - MINUTE), active("atNow", NOW), active("future", NOW + MINUTE))
+
+        val success = AlertState.of(null, alerts, synced, fromCache = true, nowMillis = NOW) as DataState.Success
+        val status = success.data.associate { it.id to it.status }
+
+        assertEquals(AlertStatus.EXPIRED, status["past"])
+        assertEquals(AlertStatus.EXPIRED, status["atNow"])
+        assertEquals(AlertStatus.ACTIVE, status["future"])
+    }
+
+    @Test
+    fun alertWithNoEndTimeOrAnotherStatusIsLeftAlone() {
+        val noEnd = active("noEnd", expiresAt = 0L)
+        val cancelled = active("cancelled", NOW - MINUTE).copy(status = AlertStatus.CANCELLED)
+
+        val result = AlertState.expireLocally(listOf(noEnd, cancelled), NOW)
+
+        assertEquals(listOf(AlertStatus.ACTIVE, AlertStatus.CANCELLED), result.map { it.status })
+    }
+
+    @Test
+    fun withoutAClockNothingIsExpired() {
+        val success = AlertState.of(null, listOf(active("past", NOW - MINUTE)), synced) as DataState.Success
+
+        assertEquals(AlertStatus.ACTIVE, success.data.single().status)
+    }
+
+    @Test
+    fun nextExpiryIsTheEarliestFutureActiveAlert() {
+        val alerts = listOf(
+            active("past", NOW - MINUTE),
+            active("later", NOW + 30 * MINUTE),
+            active("soon", NOW + 5 * MINUTE),
+            active("noEnd", 0L),
+        )
+
+        assertEquals(NOW + 5 * MINUTE, AlertState.nextExpiry(alerts, NOW))
+        assertNull(AlertState.nextExpiry(listOf(active("noEnd", 0L)), NOW))
+    }
+
+    @Test
+    fun savedAlertsAreOutdatedBecauseOffline() {
+        val cached = AlertState.of(null, listOf(flood), synced, fromCache = true) as DataState.Success
+        val fresh = AlertState.of(null, listOf(flood), NOW) as DataState.Success
+
+        assertEquals(OutdatedReason.Offline, cached.outdatedReason)
+        assertNull(fresh.outdatedReason)
     }
 }

@@ -1,5 +1,7 @@
 package com.ecoalertum.android.core.data.repository
 
+import com.ecoalertum.android.core.data.model.Source
+
 /** What a screen gets from a repository. Times are epoch milliseconds. */
 sealed interface DataState<out T> {
 
@@ -10,11 +12,13 @@ sealed interface DataState<out T> {
      * Data to show. [isOutdated] is true when it may not be current (NFR1): it came from the phone's
      * offline cache, a read failed after it was loaded, or a source is past its FreshnessPolicy limit.
      * The data is still shown with an "Outdated · last updated <time>" label; [lastUpdated] is that time.
+     * [outdatedReason] says why, when known, so Home can say "You're offline" or name the source.
      */
     data class Success<out T>(
         val data: T,
         val isOutdated: Boolean,
         val lastUpdated: Long?,
+        val outdatedReason: OutdatedReason? = null,
     ) : DataState<T>
 
     /**
@@ -39,4 +43,19 @@ enum class ErrorReason {
 
     /** No signed-in user, or Firestore refused the read: the screen offers "Sign in". */
     NOT_SIGNED_IN,
+}
+
+/** Why a [DataState.Success] is outdated (F4). */
+sealed interface OutdatedReason {
+
+    /** The phone can't reach the server: data came from the offline cache, or the refresh failed. */
+    data object Offline : OutdatedReason
+
+    /**
+     * The phone is online, but these sources are past their FreshnessPolicy limit: the source or our
+     * ingestion has stopped updating. Each has the last time its data was confirmed, if known.
+     */
+    data class SourcesDown(val sources: List<SourceDown>) : OutdatedReason
+
+    data class SourceDown(val source: Source, val since: Long?)
 }

@@ -9,6 +9,7 @@ import com.ecoalertum.android.core.data.model.Source
 import com.ecoalertum.android.core.data.model.SourceStatus
 import com.ecoalertum.android.core.data.repository.DataState
 import com.ecoalertum.android.core.data.repository.ErrorReason
+import com.ecoalertum.android.core.data.repository.OutdatedReason
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -112,5 +113,35 @@ class HazardStateTest {
 
         assertTrue(success.data.isEmpty())
         assertFalse(success.isOutdated)
+    }
+
+    // --- F4: why the data is outdated -----------------------------------------------------------
+
+    @Test
+    fun cacheOrFailedRefreshIsOffline() {
+        assertEquals(OutdatedReason.Offline, (state(listOf(river(10)), fromCache = true) as DataState.Success).outdatedReason)
+        assertEquals(OutdatedReason.Offline, (state(listOf(river(10)), error = "UNAVAILABLE") as DataState.Success).outdatedReason)
+    }
+
+    @Test
+    fun onlineButPastTheLimitNamesTheSourceAndSince() {
+        val success = state(listOf(river(fetchedAgoMinutes = 120))) as DataState.Success
+
+        assertEquals(
+            OutdatedReason.SourcesDown(listOf(OutdatedReason.SourceDown(Source.INFOBANJIR, NOW - 120 * MINUTE))),
+            success.outdatedReason,
+        )
+    }
+
+    @Test
+    fun offlineWinsOverPastTheLimit() {
+        val success = state(listOf(river(fetchedAgoMinutes = 120)), fromCache = true) as DataState.Success
+
+        assertEquals(OutdatedReason.Offline, success.outdatedReason)
+    }
+
+    @Test
+    fun freshDataHasNoReason() {
+        assertNull((state(listOf(river(10))) as DataState.Success).outdatedReason)
     }
 }

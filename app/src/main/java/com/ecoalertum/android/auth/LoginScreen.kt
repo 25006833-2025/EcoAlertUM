@@ -22,6 +22,7 @@ fun LoginScreen(
     onRegister: () -> Unit,
     onForgotPassword: () -> Unit,
     modifier: Modifier = Modifier,
+    onEmergencyContacts: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var email by rememberSaveable { mutableStateOf("") }
@@ -52,5 +53,7 @@ fun LoginScreen(
         )
         TextButton(onClick = onForgotPassword) { Text(stringResource(R.string.auth_forgot_password)) }
         TextButton(onClick = onRegister) { Text(stringResource(R.string.auth_go_to_register)) }
+        // NFR1: emergency numbers open without signing in.
+        TextButton(onClick = onEmergencyContacts) { Text(stringResource(R.string.auth_emergency_contacts)) }
     }
 }
