@@ -12,7 +12,8 @@ import android.os.Build
 import android.os.LocaleList
 
 /**
- * The EN | BM switch in the side menu (FR6.3). Changes only this app's language, not the phone's.
+ * The EN | BM switch in the side menu (Week 11 accessibility; Bahasa Malaysia was listed as future
+ * work in the proposal, so it has no FR). Changes only this app's language, not the phone's.
  *
  * - Android 13 and newer: uses the system's per-app language, so the choice also shows in
  *   Settings > System > Languages > App languages, and Android restarts the screen by itself.

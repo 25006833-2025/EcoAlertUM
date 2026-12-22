@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
             if (granted) checkAlertsForNotifications()
         }
 
-    // FR6.3: on Android 12 and older, show the language picked with the EN | BM switch.
+    // Language switch (Week 11): on Android 12 and older, show the language picked with the EN | BM switch.
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }

@@ -75,7 +75,7 @@ fun EcoAlertDrawer(
 
             SectionTitle(R.string.menu_section_settings)
             DrawerItem(DrawerDestination.ALERT_PREFERENCES, currentRoute, onDestinationSelected)
-            // FR6.3: tap to switch between English and Bahasa Malaysia. The current one is bold.
+            // Language switch (Week 11, no FR): tap to swap English / Bahasa Malaysia. The current one is bold.
             val context = LocalContext.current
             val language = remember { AppLanguage.current(context) }
             val other = if (language == AppLanguage.MALAY) AppLanguage.ENGLISH else AppLanguage.MALAY

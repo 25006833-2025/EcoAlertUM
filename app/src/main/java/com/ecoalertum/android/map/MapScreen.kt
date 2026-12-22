@@ -351,6 +351,7 @@ fun MapScreen(
                                     FILTER_ALL -> stringResource(R.string.moderator_filter_all)
                                     FILTER_MY_REPORTS -> stringResource(R.string.reports_map_mine)
                                     FILTER_OTHER -> stringResource(R.string.moderator_filter_other)
+                                    // Category chips: already translated, built with context.getString() above
                                     else -> chip
                                 }
                                 Text(chipLabel, fontWeight = FontWeight.SemiBold)
