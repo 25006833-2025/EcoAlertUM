@@ -58,6 +58,19 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // APK for user testing on students' phones, installed without the Play Store.
+        // Not debuggable, so EcoAlertApplication uses the real Firebase project, not the emulators.
+        // Signed with the local debug key (no keystore or password in the repo).
+        create("userTest") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            versionNameSuffix = "-usertest"
+            matchingFallbacks += listOf("release")
+            // Fixed for this build, whatever local.properties says.
+            buildConfigField("boolean", "USE_LIVE_DATA", "true")
+            buildConfigField("boolean", "USE_MOCK_AI", "false")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -71,6 +84,11 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    lint {
+        // False positive: MainActivity is a ComponentActivity, not a FragmentActivity, so the old
+        // Fragment 1.1.0 pulled in by Play Services never handles the permission result.
+        disable += "InvalidFragmentVersionForActivityResult"
     }
 }
 
