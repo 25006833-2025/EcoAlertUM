@@ -1,11 +1,11 @@
 package com.ecoalertum.android.auth
 
 import android.util.Log
+import com.ecoalertum.android.core.util.errorDetail
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
@@ -47,21 +47,8 @@ enum class AuthError {
 
 class AuthException(val error: AuthError, cause: Throwable? = null) : Exception(error.name, cause)
 
-/**
- * The real error behind a friendly message, for testers' screenshots (debug and userTest builds):
- * the Firebase error code if there is one, then the exception chain, e.g.
- * "FirebaseNetworkException: A network error ... ← UnknownHostException: Unable to resolve host ...".
- */
-fun Throwable.authErrorDetail(): String {
-    val root = (this as? AuthException)?.cause ?: this
-    val code = (root as? FirebaseAuthException)?.errorCode
-    val chain = generateSequence(root) { it.cause }
-        .take(MAX_DETAIL_CAUSES)
-        .joinToString(" ← ") { e -> listOfNotNull(e.javaClass.simpleName, e.message).joinToString(": ") }
-    return listOfNotNull(code, chain).joinToString(" | ")
-}
-
-private const val MAX_DETAIL_CAUSES = 3
+/** The real error behind a friendly message (see [errorDetail]), without the [AuthException] wrapper. */
+fun Throwable.authErrorDetail(): String = ((this as? AuthException)?.cause ?: this).errorDetail()
 
 /** Login for Module 6 (FR6.1, FR6.3). Screens and the ViewModel only see this interface. */
 interface AuthRepository {

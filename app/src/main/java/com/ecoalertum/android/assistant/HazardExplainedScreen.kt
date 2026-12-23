@@ -283,6 +283,15 @@ fun HazardExplainedScreen(
                         color = MaterialTheme.colorScheme.error,
                     )
 
+                    // Debug and userTest builds: the real error code, so testers can screenshot it.
+                    state.detail?.let { detail ->
+                        Text(
+                            text = detail,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+
                     Button(
                         onClick = {
                             viewModel.explainHazard(

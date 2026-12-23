@@ -179,6 +179,15 @@ fun AssistantScreen(
             )
         }
 
+        // Debug and userTest builds: the real error code, so testers can screenshot it.
+        state.errorDetail?.let { detail ->
+            Text(
+                text = detail,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+
         if (!state.isLoading) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

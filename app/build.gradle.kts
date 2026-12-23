@@ -27,6 +27,9 @@ val useLiveData = localProperties
 val useMockAi = localProperties
     .getProperty("USE_MOCK_AI", "false")
     .equals("true", ignoreCase = true)
+
+// Google Maps key, kept out of Git (see README "Google Maps API Key Setup"). Empty means a grey Map tab.
+val mapsApiKey: String = localProperties.getProperty("MAPS_API_KEY", "")
 android {
     namespace = "com.ecoalertum.android"
     compileSdk = 35
@@ -39,7 +42,7 @@ android {
         versionName = "1.0"
 
         // Diambil secara automatik dari local.properties untuk Google Maps
-        manifestPlaceholders["MAPS_API_KEY"] = localProperties.getProperty("MAPS_API_KEY", "")
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
 
         // Live Firestore data (needs a signed-in UM user).
         buildConfigField("boolean", "USE_LIVE_DATA", useLiveData.toString())
@@ -140,4 +143,18 @@ dependencies {
     implementation("com.google.maps.android:maps-compose:4.4.1")
     implementation("com.google.android.gms:play-services-maps:18.2.0")
 
+}
+
+// A user-test APK without the Maps key shows a grey Map tab on students' phones, so stop the build.
+// Override for a quick build without the map: ./gradlew assembleUserTest -PallowMissingMapsKey=true
+val allowMissingMapsKey = providers.gradleProperty("allowMissingMapsKey").orNull == "true"
+tasks.matching { it.name == "preUserTestBuild" }.configureEach {
+    doFirst {
+        if (mapsApiKey.isBlank() && !allowMissingMapsKey) {
+            throw GradleException(
+                "MAPS_API_KEY is missing from local.properties, so the Map tab would be grey. " +
+                    "Add the shared key (README, Google Maps API Key Setup), or pass -PallowMissingMapsKey=true."
+            )
+        }
+    }
 }

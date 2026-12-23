@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ecoalertum.android.BuildConfig
+import com.ecoalertum.android.core.util.errorDetail
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +17,8 @@ data class AssistantUiState(
     val input: String = "",
     val isLoading: Boolean = false,
     val error: String? = null,
+    /** The real error code under the friendly message (debug and userTest builds only). */
+    val errorDetail: String? = null,
     val alertId: String? = null,
     val language: String = "en",
 )
@@ -93,6 +96,7 @@ class AssistantViewModel @JvmOverloads constructor(
             input = "",
             isLoading = true,
             error = null,
+            errorDetail = null,
         )
 
         requestJob = viewModelScope.launch {
@@ -153,6 +157,7 @@ class AssistantViewModel @JvmOverloads constructor(
                         "Unable to send message. " +
                                 "Please try again."
                     },
+                    errorDetail = if (BuildConfig.SHOW_ERROR_DETAILS) error.errorDetail() else null,
                 )
             }
         }

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import android.util.Log
 import com.ecoalertum.android.BuildConfig
+import com.ecoalertum.android.core.util.errorDetail
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.ecoalertum.android.R
@@ -24,6 +25,8 @@ sealed interface HazardExplanationUiState {
 
     data class Error(
         val message: String,
+        /** The real error code under the message (debug and userTest builds only). */
+        val detail: String? = null,
     ) : HazardExplanationUiState
 }
 
@@ -85,7 +88,8 @@ class HazardExplainedViewModel @JvmOverloads constructor(
                 )
 
                 _uiState.value = HazardExplanationUiState.Error(
-                    getApplication<Application>().getString(R.string.assistant_error_retrieve)
+                    message = getApplication<Application>().getString(R.string.assistant_error_retrieve),
+                    detail = if (BuildConfig.SHOW_ERROR_DETAILS) error.errorDetail() else null,
                 )
             }
         }
