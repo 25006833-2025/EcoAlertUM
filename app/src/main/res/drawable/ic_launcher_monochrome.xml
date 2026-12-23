@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon (Android 13+): one colour only, so the leaf is left out -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Logo drawn in a 100x100 box, shrunk to fit the 66dp safe zone in the middle of the 108dp icon -->
+    <group
+        android:scaleX="0.78"
+        android:scaleY="0.78"
+        android:translateX="15"
+        android:translateY="10.32">
+        <path
+            android:pathData="M22.3,30 A32,32 0 0,0 22.3,62"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="5"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M77.7,30 A32,32 0 0,1 77.7,62"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="5"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M50,86 C50,86 30,64 30,46 A20,20 0 0,1 70,46 C70,64 50,86 50,86 Z"
+            android:fillColor="#FFFFFF" />
+    </group>
+</vector>
