@@ -47,10 +47,16 @@ android {
         // Local Mock AI toggle, disabled by default.
         buildConfigField("boolean", "USE_MOCK_AI", useMockAi.toString())
 
+        // Local Firebase emulators (10.0.2.2). Only the debug build type turns this on.
+        buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "true")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -59,7 +65,7 @@ android {
             )
         }
         // APK for user testing on students' phones, installed without the Play Store.
-        // Not debuggable, so EcoAlertApplication uses the real Firebase project, not the emulators.
+        // Uses the real Firebase project: USE_FIREBASE_EMULATORS is false, so no useEmulator() calls.
         // Signed with the local debug key (no keystore or password in the repo).
         create("userTest") {
             initWith(getByName("release"))
@@ -70,6 +76,7 @@ android {
             // Fixed for this build, whatever local.properties says.
             buildConfigField("boolean", "USE_LIVE_DATA", "true")
             buildConfigField("boolean", "USE_MOCK_AI", "false")
+            buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
         }
     }
     compileOptions {
