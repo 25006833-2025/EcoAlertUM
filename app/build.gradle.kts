@@ -50,12 +50,16 @@ android {
         // Local Firebase emulators (10.0.2.2). Only the debug build type turns this on.
         buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
 
+        // Show the real Firebase error code under the friendly message (debug and userTest only).
+        buildConfigField("boolean", "SHOW_ERROR_DETAILS", "false")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         debug {
             buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "true")
+            buildConfigField("boolean", "SHOW_ERROR_DETAILS", "true")
         }
         release {
             isMinifyEnabled = false
@@ -77,6 +81,8 @@ android {
             buildConfigField("boolean", "USE_LIVE_DATA", "true")
             buildConfigField("boolean", "USE_MOCK_AI", "false")
             buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
+            // Testers can screenshot the real error code.
+            buildConfigField("boolean", "SHOW_ERROR_DETAILS", "true")
         }
     }
     compileOptions {

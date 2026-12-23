@@ -154,6 +154,32 @@ class AuthViewModelTest {
     }
 
     @Test
+    fun failedRegisterShowsTheRealErrorWhenDetailsAreOn() {
+        val cause = java.net.UnknownHostException("Unable to resolve host \"identitytoolkit.googleapis.com\"")
+        val repo = FakeAuthRepository().apply {
+            registerResult = Result.failure(AuthException(AuthError.NETWORK, IllegalStateException("A network error", cause)))
+        }
+        val vm = AuthViewModel(repo, showErrorDetails = true)
+        vm.register("Aisyah", "aisyah@siswa.um.edu.my", "password123", "password123")
+        assertEquals(AuthError.NETWORK, vm.uiState.value.error)
+        assertEquals(
+            "IllegalStateException: A network error ← UnknownHostException: Unable to resolve host \"identitytoolkit.googleapis.com\"",
+            vm.uiState.value.errorDetail,
+        )
+    }
+
+    @Test
+    fun releaseBuildHidesTheRealError() {
+        val repo = FakeAuthRepository().apply {
+            registerResult = Result.failure(AuthException(AuthError.NETWORK, IllegalStateException("A network error")))
+        }
+        val vm = AuthViewModel(repo, showErrorDetails = false)
+        vm.register("Aisyah", "aisyah@siswa.um.edu.my", "password123", "password123")
+        assertEquals(AuthError.NETWORK, vm.uiState.value.error)
+        assertNull(vm.uiState.value.errorDetail)
+    }
+
+    @Test
     fun successfulRegisterGoesToVerifyScreen() = runTest {
         val vm = AuthViewModel(FakeAuthRepository())
         vm.register("Aisyah", "aisyah@siswa.um.edu.my", "password123", "password123")

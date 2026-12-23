@@ -54,7 +54,7 @@ fun RegisterScreen(
             imeAction = ImeAction.Done,
             onDone = { submit() },
         )
-        AuthErrorText(state.error)
+        AuthErrorText(state.error, detail = state.errorDetail)
         AuthButton(
             text = stringResource(R.string.auth_register_button),
             isBusy = state.isBusy,

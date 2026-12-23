@@ -57,7 +57,7 @@ fun VerifyEmailScreen(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        AuthErrorText(state.error)
+        AuthErrorText(state.error, detail = state.errorDetail)
         AuthButton(
             text = stringResource(R.string.auth_verify_done_button),
             isBusy = state.isBusy,

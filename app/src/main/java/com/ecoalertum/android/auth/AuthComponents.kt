@@ -140,16 +140,27 @@ fun PasswordField(
     )
 }
 
-/** Red message under the form. Shows nothing when there is no error. */
+/**
+ * Red message under the form. Shows nothing when there is no error. [detail] is the real error
+ * code, shown small under the message in debug and userTest builds so testers can screenshot it.
+ */
 @Composable
-fun AuthErrorText(error: AuthError?, modifier: Modifier = Modifier) {
+fun AuthErrorText(error: AuthError?, modifier: Modifier = Modifier, detail: String? = null) {
     if (error == null) return
-    Text(
-        text = stringResource(error.messageRes()),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-        modifier = modifier,
-    )
+    Column(modifier = modifier) {
+        Text(
+            text = stringResource(error.messageRes()),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
 }
 
 /** Main button. Shows a spinner and ignores taps while a request is running. */

@@ -39,7 +39,7 @@ fun ForgotPasswordScreen(
             imeAction = ImeAction.Done,
             onDone = { viewModel.sendPasswordReset(email) },
         )
-        AuthErrorText(state.error)
+        AuthErrorText(state.error, detail = state.errorDetail)
         if (state.resetSent) {
             Text(
                 text = stringResource(R.string.auth_reset_sent),

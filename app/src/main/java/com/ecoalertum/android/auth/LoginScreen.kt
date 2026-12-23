@@ -45,7 +45,7 @@ fun LoginScreen(
             imeAction = ImeAction.Done,
             onDone = { viewModel.signIn(email, password) },
         )
-        AuthErrorText(state.error)
+        AuthErrorText(state.error, detail = state.errorDetail)
         AuthButton(
             text = stringResource(R.string.auth_login_button),
             isBusy = state.isBusy,

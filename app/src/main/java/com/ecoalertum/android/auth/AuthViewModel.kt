@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ecoalertum.android.BuildConfig
 import com.ecoalertum.android.EcoAlertApplication
 import com.ecoalertum.android.core.navigation.Routes
 import kotlinx.coroutines.channels.Channel
@@ -20,6 +21,8 @@ import kotlinx.coroutines.launch
 data class AuthUiState(
     val isBusy: Boolean = false,
     val error: AuthError? = null,
+    /** The real error code under the friendly message (debug and userTest builds only). */
+    val errorDetail: String? = null,
     /** FR6.3: the reset email was requested. */
     val resetSent: Boolean = false,
     val verificationResent: Boolean = false,
@@ -41,7 +44,10 @@ sealed interface AuthEvent {
  * Login logic for Module 6. One instance is shared by the whole app (created in EcoAlertApp),
  * so the side menu and the login screens see the same session.
  */
-class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
+class AuthViewModel(
+    private val repository: AuthRepository,
+    private val showErrorDetails: Boolean = BuildConfig.SHOW_ERROR_DETAILS,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
@@ -188,12 +194,15 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
         }
     }
 
-    private fun fail(error: AuthError) {
-        _uiState.update { it.copy(error = error) }
+    private fun fail(error: AuthError, detail: String? = null) {
+        _uiState.update { it.copy(error = error, errorDetail = detail) }
     }
 
     private fun fail(throwable: Throwable) {
-        fail((throwable as? AuthException)?.error ?: AuthError.UNKNOWN)
+        fail(
+            error = (throwable as? AuthException)?.error ?: AuthError.UNKNOWN,
+            detail = if (showErrorDetails) throwable.authErrorDetail() else null,
+        )
     }
 
     private fun AuthUser.nameOrEmail(): String = displayName?.takeIf { it.isNotBlank() } ?: email.substringBefore('@')
