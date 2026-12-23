@@ -53,3 +53,10 @@ local.properties
 .env.*
 !.env.example
 **/.secret.local
+
+# Node dependencies (functions, tools/loadtest)
+node_modules/
+
+# Release and user-test build outputs
+/app/release/
+/app/userTest/
