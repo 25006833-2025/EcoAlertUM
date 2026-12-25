@@ -1,7 +1,5 @@
 package com.ecoalertum.android.map
 
-import androidx.compose.ui.res.stringResource
-import com.ecoalertum.android.ui.theme.AlertAmber
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -19,9 +17,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -29,6 +30,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -45,10 +48,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.ecoalertum.android.R
+import com.ecoalertum.android.core.ui.ReportFab
 import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
@@ -191,7 +196,8 @@ private fun createHazardMarkerDescriptor(
 fun MapScreen(
     modifier: Modifier = Modifier,
     repository: HazardReportRepository = remember { HazardReportRepository() },
-    onNavigateToAssistant: (String) -> Unit = {}
+    onNavigateToAssistant: (String) -> Unit = {},
+    onNavigateToSubmitReport: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val uid = remember { currentUid() }
@@ -288,10 +294,8 @@ fun MapScreen(
     }
 
     LaunchedEffect(displayedReports) {
-        if (displayedReports.isEmpty()) {
+        if (selectedReport != null && displayedReports.none { it.id == selectedReport?.id }) {
             selectedReport = null
-        } else if (selectedReport == null || displayedReports.none { it.id == selectedReport?.id }) {
-            selectedReport = displayedReports.first()
         }
     }
 
@@ -308,7 +312,8 @@ fun MapScreen(
             GoogleMap(
                 modifier = Modifier.fillMaxSize(),
                 cameraPositionState = cameraPositionState,
-                uiSettings = MapUiSettings(zoomControlsEnabled = true)
+                uiSettings = MapUiSettings(zoomControlsEnabled = true),
+                onMapClick = { selectedReport = null }
             ) {
                 displayedReports.forEach { report ->
                     report.location?.let { geoPoint ->
@@ -405,28 +410,44 @@ fun MapScreen(
                                 color = InkDark,
                                 modifier = Modifier.weight(1f).padding(end = 8.dp)
                             )
-                            // Short status word on one line (the long one wrapped into 4 lines in BM).
-                            // Theme tertiary container: amber in light mode, dark amber in dark mode.
-                            Surface(
-                                color = MaterialTheme.colorScheme.tertiaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                shape = RoundedCornerShape(8.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text(
-                                    text = stringResource(
-                                        when (report.status.lowercase()) {
-                                            "verified" -> R.string.moderator_queue_verified
-                                            "resolved" -> R.string.reports_status_resolved
-                                            "rejected" -> R.string.reports_status_rejected
-                                            else -> R.string.moderator_queue_pending
-                                        }
-                                    ).uppercase(),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
+                                // Short status word on one line (the long one wrapped into 4 lines in BM).
+                                // Theme tertiary container: amber in light mode, dark amber in dark mode.
+                                Surface(
+                                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            when (report.status.lowercase()) {
+                                                "verified" -> R.string.moderator_queue_verified
+                                                "resolved" -> R.string.reports_status_resolved
+                                                "rejected" -> R.string.reports_status_rejected
+                                                else -> R.string.moderator_queue_pending
+                                            }
+                                        ).uppercase(),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { selectedReport = null },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Close hazard card",
+                                        tint = MutedText,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
 
@@ -467,6 +488,15 @@ fun MapScreen(
                         }
                     }
                 }
+            }
+
+            if (selectedReport == null) {
+                ReportFab(
+                    onClick = onNavigateToSubmitReport,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = 16.dp)
+                )
             }
         }
     }
