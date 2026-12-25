@@ -1,6 +1,7 @@
 package com.ecoalertum.android.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +41,7 @@ import com.ecoalertum.android.core.data.model.Level
 import com.ecoalertum.android.core.data.model.Source
 import com.ecoalertum.android.core.data.repository.OutdatedReason
 import com.ecoalertum.android.core.ui.OutdatedBadge
+import com.ecoalertum.android.core.ui.ReportFab
 import com.ecoalertum.android.core.ui.SignInPrompt
 import com.ecoalertum.android.core.ui.outdatedText
 import com.ecoalertum.android.core.ui.rememberLastUpdatedFormatter
@@ -52,6 +54,7 @@ fun HomeScreen(
     onWhatToDo: () -> Unit = {},
     onExplain: (String) -> Unit = {},
     onSignIn: () -> Unit = {},
+    onNavigateToSubmitReport: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -61,6 +64,7 @@ fun HomeScreen(
         onWhatToDo = onWhatToDo,
         onExplain = onExplain,
         onSignIn = onSignIn,
+        onNavigateToSubmitReport = onNavigateToSubmitReport,
         modifier = modifier,
     )
 }
@@ -73,6 +77,7 @@ fun HomeContent(
     onExplain: (String) -> Unit,
     modifier: Modifier = Modifier,
     onSignIn: () -> Unit = {},
+    onNavigateToSubmitReport: () -> Unit = {},
 ) {
     when (state) {
         HomeUiState.NotSignedIn -> SignInPrompt(onSignIn, modifier)
@@ -92,7 +97,7 @@ fun HomeContent(
             Spacer(Modifier.height(16.dp))
             Button(onClick = onRetry) { Text(stringResource(R.string.home_retry)) }
         }
-        is HomeUiState.Content -> Dashboard(state, onRetry, onWhatToDo, onExplain, modifier)
+        is HomeUiState.Content -> Dashboard(state, onRetry, onWhatToDo, onExplain, onNavigateToSubmitReport, modifier)
     }
 }
 
@@ -102,56 +107,68 @@ private fun Dashboard(
     onRetry: () -> Unit,
     onWhatToDo: () -> Unit,
     onExplain: (String) -> Unit,
+    onNavigateToSubmitReport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // One time format everywhere: "10:42" today, "23 Oct, 10:42" otherwise (same as the outdated label).
     val formatTime = rememberLastUpdatedFormatter()
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (state.isOutdated) {
-            OutdatedBanner(savedAt = state.savedAt, reason = state.bannerReason, onRetry = onRetry)
-        }
-        HeroCard(state.hero, untilText = state.hero.untilMillis?.let(formatTime), onWhatToDo = onWhatToDo)
-
-        HazardCardFor(state.weather, stringResource(R.string.home_card_weather), stringResource(R.string.home_source_met), formatTime) {
-            HazardCardContent(
-                level = it.level,
-                headline = it.title ?: stringResource(R.string.home_weather_no_warning),
-                detail = it.detail,
-            )
-        }
-        HazardCardFor(state.flood, stringResource(R.string.home_card_flood), stringResource(R.string.home_source_infobanjir), formatTime) {
-            HazardCardContent(
-                level = it.level,
-                headline = it.waterLevelMetres
-                    ?.let { metres -> stringResource(R.string.home_flood_value, String.format(Locale.getDefault(), "%.2f", metres)) }
-                    ?: NO_VALUE,
-                detail = it.stationName,
-            )
-        }
-        HazardCardFor(state.air, stringResource(R.string.home_card_air), stringResource(R.string.home_source_doe), formatTime) {
-            HazardCardContent(
-                level = it.level,
-                headline = it.api?.let { api -> stringResource(R.string.home_air_value, api) } ?: NO_VALUE,
-                detail = it.category?.let { category -> stringResource(category.labelRes) },
-                detailDotColor = it.level.color(),
-            )
-        }
-
-        val alertId = state.hero.alertId?.takeIf { it.isNotBlank() }
-
-        OutlinedButton(
-            onClick = { alertId?.let(onExplain) },
-            enabled = alertId != null,
-            modifier = Modifier.fillMaxWidth()
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.home_explain))
+            if (state.isOutdated) {
+                OutdatedBanner(savedAt = state.savedAt, reason = state.bannerReason, onRetry = onRetry)
+            }
+            HeroCard(state.hero, untilText = state.hero.untilMillis?.let(formatTime), onWhatToDo = onWhatToDo)
+
+            HazardCardFor(state.weather, stringResource(R.string.home_card_weather), stringResource(R.string.home_source_met), formatTime) {
+                HazardCardContent(
+                    level = it.level,
+                    headline = it.title ?: stringResource(R.string.home_weather_no_warning),
+                    detail = it.detail,
+                )
+            }
+            HazardCardFor(state.flood, stringResource(R.string.home_card_flood), stringResource(R.string.home_source_infobanjir), formatTime) {
+                HazardCardContent(
+                    level = it.level,
+                    headline = it.waterLevelMetres
+                        ?.let { metres -> stringResource(R.string.home_flood_value, String.format(Locale.getDefault(), "%.2f", metres)) }
+                        ?: NO_VALUE,
+                    detail = it.stationName,
+                )
+            }
+            HazardCardFor(state.air, stringResource(R.string.home_card_air), stringResource(R.string.home_source_doe), formatTime) {
+                HazardCardContent(
+                    level = it.level,
+                    headline = it.api?.let { api -> stringResource(R.string.home_air_value, api) } ?: NO_VALUE,
+                    detail = it.category?.let { category -> stringResource(category.labelRes) },
+                    detailDotColor = it.level.color(),
+                )
+            }
+
+            val alertId = state.hero.alertId?.takeIf { it.isNotBlank() }
+
+            OutlinedButton(
+                onClick = { alertId?.let(onExplain) },
+                enabled = alertId != null,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.home_explain))
+            }
+
+            Spacer(Modifier.height(80.dp))
         }
+
+        ReportFab(
+            onClick = onNavigateToSubmitReport,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 16.dp)
+        )
     }
 }
 
