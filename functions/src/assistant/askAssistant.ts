@@ -12,7 +12,6 @@ import {
   getExplanationSources,
   prepareHazardContextForPrompt,
   getExplanationNotices,
-  canGenerateCurrentExplanation,
   getChatSources,
   getChatNotices,
 } from "./hazardContext";
@@ -95,35 +94,6 @@ export const askAssistant = onCall(
           context,
           validated.language
         );
-        if (!canGenerateCurrentExplanation(context)) {
-          const isMalay = validated.language === "ms";
-
-          const fallback = createFallbackResponse(
-            validated.language,
-            "",
-            selectedHazardType
-          );
-
-          const limitation = isMalay
-            ? "Keadaan bahaya semasa tidak dapat disahkan berdasarkan maklumat yang tersedia. Sila rujuk maklumat dan pengumuman rasmi."
-            : "Current hazard conditions cannot be confirmed based on the available information. Please refer to official information and announcements.";
-
-          return {
-            ...fallback,
-
-            explanation: [
-              ...explanationNotices,
-              limitation,
-            ].join("\n\n"),
-
-            sources: Array.from(
-              new Set([
-                ...explanationSources,
-                ...fallback.sources,
-              ])
-            ),
-          };
-        }
       } catch (error) {
         if (error instanceof HttpsError) {
           throw error;
