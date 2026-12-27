@@ -86,4 +86,10 @@
     <string name="moderator_ai_none">Ringkasan AI tidak tersedia</string>
     <string name="moderator_ai_none_body">Pemprosesan AI mungkin belum selesai, atau laporan ini tidak diproses. Anda boleh menyemaknya secara manual.</string>
     <string name="reports_map_mine">Laporan saya</string>
+    <string name="reports_fab_label">Lapor</string>
+    <string name="reports_fab_content_description">Buat laporan</string>
+    <string name="reports_map_close_card">Tutup kad hazard</string>
+    <string name="moderator_badge_only">moderator sahaja</string>
+
+
 </resources>

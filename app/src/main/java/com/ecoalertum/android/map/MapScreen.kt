@@ -443,7 +443,7 @@ fun MapScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = "Close hazard card",
+                                        contentDescription = stringResource(R.string.reports_map_close_card),
                                         tint = MutedText,
                                         modifier = Modifier.size(18.dp)
                                     )
