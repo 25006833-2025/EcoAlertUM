@@ -111,7 +111,7 @@ fun EcoAlertDrawer(
                     currentRoute = currentRoute,
                     onDestinationSelected = onDestinationSelected,
                     dashedBorderColor = MaterialTheme.colorScheme.outline,
-                    badgeText = "moderators only",
+                    badgeText = stringResource(R.string.moderator_badge_only),
                 )
             }
         }

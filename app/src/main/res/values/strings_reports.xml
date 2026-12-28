@@ -86,4 +86,10 @@
     <string name="moderator_ai_none">AI summary not available</string>
     <string name="moderator_ai_none_body">AI processing may still be pending, or this report was not processed. You can review it manually.</string>
     <string name="reports_map_mine">My reports</string>
+    <string name="reports_fab_label">Report</string>
+    <string name="reports_fab_content_description">Make a report</string>
+    <string name="reports_map_close_card">Close hazard card</string>
+    <string name="moderator_badge_only">moderators only</string>
+
+
 </resources>

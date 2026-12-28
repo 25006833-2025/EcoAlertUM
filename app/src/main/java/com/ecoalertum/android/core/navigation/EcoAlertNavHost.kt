@@ -1,5 +1,6 @@
 package com.ecoalertum.android.core.navigation
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
@@ -15,6 +16,7 @@ import com.ecoalertum.android.alerts.AlertHistoryScreen
 import com.ecoalertum.android.alerts.AlertPreferencesScreen
 import com.ecoalertum.android.alerts.AlertsScreen
 import com.ecoalertum.android.assistant.AssistantScreen
+import com.ecoalertum.android.assistant.HazardExplainedScreen
 import com.ecoalertum.android.auth.AuthViewModel
 import com.ecoalertum.android.auth.ForgotPasswordScreen
 import com.ecoalertum.android.auth.LoginScreen
@@ -34,8 +36,6 @@ import com.ecoalertum.android.map.MyReportsScreen
 import com.ecoalertum.android.map.SubmitReportScreen
 import com.ecoalertum.android.settings.AboutScreen
 import com.ecoalertum.android.settings.EmergencyContactsScreen
-import com.ecoalertum.android.assistant.HazardExplainedScreen
-import android.net.Uri
 
 /**
  * The app's navigation graph.
@@ -100,6 +100,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
                     navController.navigate(Routes.hazardExplained(alertId))
                 },
                 onSignIn = navController::navigateToLogin,
+                onNavigateToSubmitReport = { navController.navigate(Routes.SUBMIT_REPORT) },
             )
         }
         composable(Routes.ALERTS) {
@@ -110,7 +111,12 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
             )
         }
         // "Explain with assistant" on a map report opens the Assistant tab
-        composable(Routes.MAP) { MapScreen(onNavigateToAssistant = { navController.navigateToTab(Routes.ASSISTANT) }) }
+        composable(Routes.MAP) {
+            MapScreen(
+                onNavigateToAssistant = { navController.navigateToTab(Routes.ASSISTANT) },
+                onNavigateToSubmitReport = { navController.navigate(Routes.SUBMIT_REPORT) },
+            )
+        }
         composable(Routes.ASSISTANT) { AssistantScreen() }
         composable("assistant_follow_up/{alertId}") { backStackEntry ->
             val alertId = backStackEntry.arguments
@@ -146,7 +152,7 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
         composable(Routes.ABOUT) { AboutScreen() }
         composable(Routes.MODERATOR_QUEUE) { ModeratorQueueScreen() }
 
-        // Reached from the + button on My Reports
+        // Reached from the + button on My Reports, Home, and Map
         composable(Routes.SUBMIT_REPORT) {
             SubmitReportScreen(onSubmitted = { navController.popBackStack() })
         }
@@ -184,7 +190,6 @@ private fun NavGraphBuilder.mainGraph(navController: NavHostController) {
                 },
             )
         }
-
 
         // Module 2: one alert, from the Alerts list or a notification (FR2.1)
         composable(
