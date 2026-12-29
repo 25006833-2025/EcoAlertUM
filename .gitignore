@@ -53,3 +53,5 @@ local.properties
 .env.*
 !.env.example
 **/.secret.local
+.idea/caches/deviceStreaming.xml
+.idea/inspectionProfiles/

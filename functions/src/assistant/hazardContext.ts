@@ -986,12 +986,12 @@ export function prepareHazardContextForPrompt(
       canDescribeCurrentConditions,
 
       title: canDescribeCurrentConditions
-        ? alert.title
-        : { en: "", ms: "" },
+          ? alert.title
+          : { en: "", ms: "" },
 
       message: canDescribeCurrentConditions
-        ? alert.message
-        : { en: "", ms: "" },
+          ? alert.message
+          : { en: "", ms: "" },
 
       alertTextWithheld: !canDescribeCurrentConditions,
 

@@ -12,7 +12,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AssistantScreen(
     modifier: Modifier = Modifier,
@@ -34,6 +36,7 @@ fun AssistantScreen(
     val isMalay = language == "ms"
 
     val listState = rememberLazyListState()
+    val isImeVisible = WindowInsets.isImeVisible
 
     LaunchedEffect(alertId, language) {
         viewModel.initialize(alertId, language)
@@ -179,7 +182,7 @@ fun AssistantScreen(
             )
         }
 
-        if (!state.isLoading) {
+        if (!state.isLoading && !isImeVisible) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement =

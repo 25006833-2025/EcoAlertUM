@@ -1,3 +1,4 @@
+
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 
@@ -7,21 +8,38 @@ import { validateAssistantRequest } from "./validation";
 import { createFallbackResponse } from "../shared/fallback";
 import { parseExplanationResponse } from "./parseExplanation";
 import { parseChatResponse } from "./parseChatResponse";
+
 import {
   buildHazardContext,
   getExplanationSources,
   prepareHazardContextForPrompt,
   getExplanationNotices,
-  canGenerateCurrentExplanation,
   getChatSources,
   getChatNotices,
+  canGenerateCurrentExplanation,
 } from "./hazardContext";
 
-export const askAssistant = onCall(
-  {
-    secrets: [geminiApiKey],
-  },
-  async (request) => {
+import type { CallableRequest } from "firebase-functions/v2/https";
+import type { Firestore } from "firebase-admin/firestore";
+import type { HazardContext } from "./hazardContext";
+
+interface AssistantDependencies {
+  getFirestore: () => Firestore;
+  buildHazardContext: (
+    db: Firestore,
+    alertId?: string
+  ) => Promise<HazardContext>;
+
+  generateGeminiText: (
+    prompt: string,
+    jsonMode?: boolean
+  ) => Promise<string>;
+}
+
+export function createAskAssistantHandler(
+  dependencies: AssistantDependencies
+) {
+  return async (request: CallableRequest<unknown>) => {
     if (!request.auth) {
       throw new HttpsError(
         "unauthenticated",
@@ -55,7 +73,8 @@ export const askAssistant = onCall(
         );
       }
     })();
-    const db = getFirestore();
+
+    const db = dependencies.getFirestore();
 
     let hazardContext = "";
     let explanationSources: string[] = [];
@@ -64,7 +83,7 @@ export const askAssistant = onCall(
 
     if (validated.mode === "explain") {
       try {
-        const context = await buildHazardContext(
+        const context = await dependencies.buildHazardContext(
           db,
           validated.alertId
         );
@@ -83,47 +102,33 @@ export const askAssistant = onCall(
           );
         }
 
+        // Safety gate: only explain confirmed current hazards.
+        if (!canGenerateCurrentExplanation(context)) {
+          return createFallbackResponse(
+            validated.language,
+            "Current hazard information cannot be confirmed."
+          );
+        }
+
         selectedHazardType = context.selectedAlert.hazardType;
+
         const safeContext = prepareHazardContextForPrompt(context);
 
-        hazardContext = JSON.stringify(safeContext, null, 2);
+        hazardContext = JSON.stringify(
+          safeContext,
+          null,
+          2
+        );
+
         explanationSources = getExplanationSources(
           context,
           validated.language
         );
+
         explanationNotices = getExplanationNotices(
           context,
           validated.language
         );
-        if (!canGenerateCurrentExplanation(context)) {
-          const isMalay = validated.language === "ms";
-
-          const fallback = createFallbackResponse(
-            validated.language,
-            "",
-            selectedHazardType
-          );
-
-          const limitation = isMalay
-            ? "Keadaan bahaya semasa tidak dapat disahkan berdasarkan maklumat yang tersedia. Sila rujuk maklumat dan pengumuman rasmi."
-            : "Current hazard conditions cannot be confirmed based on the available information. Please refer to official information and announcements.";
-
-          return {
-            ...fallback,
-
-            explanation: [
-              ...explanationNotices,
-              limitation,
-            ].join("\n\n"),
-
-            sources: Array.from(
-              new Set([
-                ...explanationSources,
-                ...fallback.sources,
-              ])
-            ),
-          };
-        }
       } catch (error) {
         if (error instanceof HttpsError) {
           throw error;
@@ -138,7 +143,7 @@ export const askAssistant = onCall(
       }
     } else {
       try {
-        const context = await buildHazardContext(
+        const context = await dependencies.buildHazardContext(
           db,
           validated.alertId
         );
@@ -181,7 +186,6 @@ export const askAssistant = onCall(
           context,
           validated.language
         );
-
       } catch (error) {
         if (error instanceof HttpsError) {
           throw error;
@@ -207,13 +211,15 @@ export const askAssistant = onCall(
     );
 
     try {
-      const responseText = await generateGeminiText(
-      prompt,
-      true
-    );
+      const responseText =
+        await dependencies.generateGeminiText(
+          prompt,
+          true
+        );
 
       if (validated.mode === "explain") {
-        const response = parseExplanationResponse(responseText);
+        const response =
+          parseExplanationResponse(responseText);
 
         return {
           ...response,
@@ -251,7 +257,8 @@ export const askAssistant = onCall(
 
       const fallback = createFallbackResponse(
         validated.language,
-        hazardContext || "No specific hazard information is available.",
+        hazardContext ||
+          "No specific hazard information is available.",
         selectedHazardType
       );
 
@@ -264,5 +271,16 @@ export const askAssistant = onCall(
         ].join("\n\n"),
       };
     }
-  }
+  };
+}
+
+export const askAssistant = onCall(
+  {
+    secrets: [geminiApiKey],
+  },
+  createAskAssistantHandler({
+    getFirestore: () => getFirestore(),
+    buildHazardContext,
+    generateGeminiText,
+  })
 );

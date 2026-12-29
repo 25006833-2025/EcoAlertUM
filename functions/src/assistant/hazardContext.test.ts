@@ -1553,3 +1553,51 @@ test("rejects AI explanation when any associated observation is outdated", async
     false
   );
 });
+
+test("allows AI explanation for an active MET weather warning with future validTo", async () => {
+  const reading = normalizeReading(
+    "met_weather_warning",
+    {
+      source: "met",
+      type: "weather_warning",
+      fetchedAt: minutesAgo(5),
+      validFrom: minutesAgo(30),
+      validTo: minutesLater(60),
+    },
+    normalizeSourceStatus("met", { ok: true }),
+    NOW
+  );
+
+  const context = await createTestAlertContext(reading);
+
+  assert.equal(reading.validity, "current");
+
+  assert.equal(
+    canGenerateCurrentExplanation(context),
+    true
+  );
+});
+
+test("rejects AI explanation for an expired MET weather warning", async () => {
+  const reading = normalizeReading(
+    "met_weather_warning",
+    {
+      source: "met",
+      type: "weather_warning",
+      fetchedAt: minutesAgo(5),
+      validFrom: minutesAgo(60),
+      validTo: minutesAgo(10),
+    },
+    normalizeSourceStatus("met", { ok: true }),
+    NOW
+  );
+
+  const context = await createTestAlertContext(reading);
+
+  assert.equal(reading.validity, "expired");
+
+  assert.equal(
+    canGenerateCurrentExplanation(context),
+    false
+  );
+});
